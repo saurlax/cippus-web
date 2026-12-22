@@ -174,6 +174,90 @@ const visibleInnovationsList = computed(() =>
   ),
 );
 
+type AchievementDetailKind = "award" | "paper" | "patent" | "innovation";
+
+const detailOpen = ref(false);
+const detailKind = ref<AchievementDetailKind>("award");
+const detailRecord = ref<any>();
+
+function openAchievementDetail(kind: AchievementDetailKind, record: any) {
+  detailKind.value = kind;
+  detailRecord.value = record;
+  detailOpen.value = true;
+}
+
+const detailModalTitle = computed(() => {
+  switch (detailKind.value) {
+    case "award":
+      return "奖项详情";
+    case "paper":
+      return "论文详情";
+    case "patent":
+      return "专利详情";
+    case "innovation":
+      return "大创详情";
+  }
+});
+
+const detailHeading = computed(() => {
+  const record = detailRecord.value;
+  if (!record) {
+    return "";
+  }
+
+  if (detailKind.value === "award") {
+    return record.contest?.title || "未知比赛";
+  }
+
+  return record.name || "未命名成果";
+});
+
+const detailTypeText = computed(() => {
+  const record = detailRecord.value;
+  if (!record) {
+    return "";
+  }
+
+  switch (detailKind.value) {
+    case "award":
+      return t(`awards.type.${record.type}`);
+    case "paper":
+      return t(`papers.type.${record.type}`);
+    case "patent":
+      return t(`patents.type.${record.type}`);
+    case "innovation":
+      return t(`innovations.type.${record.type}`);
+  }
+});
+
+const detailDateLabel = computed(() =>
+  detailKind.value === "award" ? "获奖时间" : "时间",
+);
+const detailDateText = computed(
+  () => normalizeDateText(detailRecord.value?.date) || "—",
+);
+const detailCertificateDateText = computed(
+  () => normalizeDateText(detailRecord.value?.certificateDate) || "—",
+);
+const detailInnovationSourceText = computed(() => {
+  const record = detailRecord.value;
+  if (detailKind.value !== "innovation" || !record) {
+    return "";
+  }
+
+  return getInnovationSourceText(record.sourceType, record.sourceId) || "—";
+});
+const detailMembers = computed<string[]>(() => {
+  const members = detailRecord.value?.members;
+  if (!Array.isArray(members)) {
+    return [];
+  }
+
+  return members
+    .map((member) => String(member ?? "").trim())
+    .filter((member) => member.length > 0);
+});
+
 type DisplayKind = keyof typeof displayForm;
 
 const claimedInnovationSourceKeys = computed(() => {
@@ -1039,6 +1123,9 @@ async function saveRecordDraft() {
               v-for="award in visibleAwardsList"
               :key="award.id"
               :title="award.contest?.title || '未知比赛'"
+              as="button"
+              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
+              @click="openAchievementDetail('award', award)"
             >
               <template #description>
                 <div class="space-y-2">
@@ -1097,6 +1184,9 @@ async function saveRecordDraft() {
               v-for="paper in visiblePapersList"
               :key="paper.id"
               :title="paper.name"
+              as="button"
+              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
+              @click="openAchievementDetail('paper', paper)"
             >
               <template #description>
                 <div class="space-y-2">
@@ -1150,6 +1240,9 @@ async function saveRecordDraft() {
               v-for="patent in visiblePatentsList"
               :key="patent.id"
               :title="patent.name"
+              as="button"
+              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
+              @click="openAchievementDetail('patent', patent)"
             >
               <template #description>
                 <div class="space-y-2">
@@ -1205,6 +1298,9 @@ async function saveRecordDraft() {
               v-for="innovation in visibleInnovationsList"
               :key="innovation.id"
               :title="innovation.name"
+              as="button"
+              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
+              @click="openAchievementDetail('innovation', innovation)"
             >
               <template #description>
                 <div class="space-y-2">
@@ -1542,6 +1638,75 @@ async function saveRecordDraft() {
             :loading="savingRecord"
             label="保存并提交"
             @click="saveRecord"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="detailOpen" :title="detailModalTitle">
+      <template #body>
+        <div v-if="detailRecord" class="space-y-5">
+          <p class="text-base font-semibold break-words text-highlighted">
+            {{ detailHeading }}
+          </p>
+
+          <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div v-if="detailKind === 'award'">
+              <dt class="text-sm text-muted">级别</dt>
+              <dd class="mt-1 text-sm text-highlighted">
+                {{ t(`awards.level.${detailRecord.level}`) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-sm text-muted">类型</dt>
+              <dd class="mt-1 text-sm text-highlighted">{{ detailTypeText }}</dd>
+            </div>
+            <div v-if="detailKind === 'innovation'" class="sm:col-span-2">
+              <dt class="text-sm text-muted">关联成果</dt>
+              <dd class="mt-1 text-sm text-highlighted">
+                {{ detailInnovationSourceText }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-sm text-muted">{{ detailDateLabel }}</dt>
+              <dd class="mt-1 text-sm text-highlighted">{{ detailDateText }}</dd>
+            </div>
+            <div>
+              <dt class="text-sm text-muted">证书时间</dt>
+              <dd class="mt-1 text-sm text-highlighted">
+                {{ detailCertificateDateText }}
+              </dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="text-sm text-muted">成员排序</dt>
+              <dd v-if="detailMembers.length" class="mt-1 flex flex-wrap gap-1">
+                <UBadge
+                  v-for="(member, index) in detailMembers"
+                  :key="`${member}-${index}`"
+                  color="neutral"
+                  variant="soft"
+                  size="sm"
+                >
+                  {{ member }}
+                </UBadge>
+              </dd>
+              <dd v-else class="mt-1 text-sm text-highlighted">—</dd>
+            </div>
+          </dl>
+
+          <div class="space-y-2">
+            <p class="text-sm text-muted">佐证材料</p>
+            <EvidencePreview :evidences="detailRecord.evidences || []" />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="关闭"
+            @click="detailOpen = false"
           />
         </div>
       </template>
