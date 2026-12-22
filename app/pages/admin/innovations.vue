@@ -70,15 +70,14 @@ function statusColor(status: unknown) {
   }
 }
 
-function formatMembersText(members: unknown) {
+function getMemberNames(members: unknown) {
   if (!Array.isArray(members)) {
-    return "";
+    return [];
   }
 
   return members
     .map((item) => String(item || "").trim())
-    .filter((item) => item.length > 0)
-    .join(",");
+    .filter((item) => item.length > 0);
 }
 
 function normalizeMembersList(value: string[] | undefined) {
@@ -225,7 +224,26 @@ async function reviewCertificate(status: "approved" | "rejected") {
           {{ t(`innovations.type.${row.original.type}`) }}
         </template>
         <template #members-cell="{ row }">
-          {{ formatMembersText(row.original.members) || "-" }}
+          <span v-if="!getMemberNames(row.original.members).length">-</span>
+          <template
+            v-for="(member, index) in getMemberNames(row.original.members)"
+            v-else
+            :key="`${member}-${index}`"
+          >
+            <ULink
+              :to="`/users/${encodeURIComponent(member)}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-primary hover:underline"
+              :title="`查看 ${member} 的主页`"
+            >
+              {{ member }}
+            </ULink>
+            <span
+              v-if="index < getMemberNames(row.original.members).length - 1"
+              class="text-muted"
+            >, </span>
+          </template>
         </template>
         <template #date-cell="{ row }">
           {{ formatDateTimeText(row.original.date) }}
