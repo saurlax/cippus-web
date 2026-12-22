@@ -332,7 +332,19 @@ async function reviewCertificate(status: "approved" | "rejected") {
           name="members"
           description="按顺序输入成员用户名"
         >
-          <UInputTags v-model="membersTags" class="w-full" />
+          <UInputTags v-model="membersTags" class="w-full">
+            <template #item-text="{ item }">
+              <ULink
+                :to="`/users/${encodeURIComponent(String(item))}`"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary hover:underline"
+                :title="`查看 ${item} 的主页`"
+              >
+                {{ item }}
+              </ULink>
+            </template>
+          </UInputTags>
         </UFormField>
         <UFormField label="状态" name="status" required>
           <USelect
