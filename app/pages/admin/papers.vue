@@ -318,6 +318,9 @@ async function reviewCertificate(status: "approved" | "rejected") {
           name="members"
           description="按顺序输入成员用户名"
         >
+          <template #label="{ label }">
+            {{ label }}<span class="ml-1 text-error">请点击检查是否有重复申请的情况</span>
+          </template>
           <UInputTags v-model="membersTags" class="w-full">
             <template #item-text="{ item }">
               <ULink
