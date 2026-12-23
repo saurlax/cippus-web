@@ -232,7 +232,7 @@ async function reviewCertificate(status: "approved" | "rejected") {
             :key="`${member}-${index}`"
           >
             <ULink
-              :to="`/users/${encodeURIComponent(member)}`"
+              :to="`/users/${encodeURIComponent(member)}?from=admin`"
               target="_blank"
               rel="noopener noreferrer"
               class="text-primary hover:underline"
@@ -336,7 +336,7 @@ async function reviewCertificate(status: "approved" | "rejected") {
           <UInputTags v-model="membersTags" class="w-full">
             <template #item-text="{ item }">
               <ULink
-                :to="`/users/${encodeURIComponent(String(item))}`"
+                :to="`/users/${encodeURIComponent(String(item))}?from=admin`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-primary hover:underline"

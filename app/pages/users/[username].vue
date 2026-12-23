@@ -6,8 +6,8 @@ const { t } = useI18n();
 
 const username = computed(() => String(route.params.username || ""));
 const isSelf = computed(() => sessionUser.value?.username === username.value);
-const isAdminViewingOther = computed(
-  () => Boolean(sessionUser.value?.admin) && !isSelf.value,
+const isAdminReviewView = computed(
+  () => Boolean(sessionUser.value?.admin) && route.query.from === "admin",
 );
 const canEditRecords = computed(
   () =>
@@ -140,7 +140,7 @@ const approvedAwards = computed(() => awardsList.value.filter((item) => item.sta
 const approvedPapers = computed(() => papersList.value.filter((item) => item.status === "approved"));
 const approvedPatents = computed(() => patentsList.value.filter((item) => item.status === "approved"));
 const approvedInnovations = computed(() => innovationsList.value.filter((item) => item.status === "approved"));
-// 自己查看及普通访客严格跟随“展示设置”；管理员查看他人主页时展示全部已通过成果，便于审核
+// 仅后台审核入口（?from=admin）的管理员可看到全部已通过成果，其他视图严格跟随“展示设置”
 const displayAchievementIds = computed(() => {
   const display = user.value?.displayAchievements || {};
 
@@ -155,28 +155,28 @@ const visibleAwardsList = computed(() =>
   awardsList.value.filter(
     (item) =>
       item.status === "approved" &&
-      (isAdminViewingOther.value || displayAchievementIds.value.award.has(item.id)),
+      (isAdminReviewView.value || displayAchievementIds.value.award.has(item.id)),
   ),
 );
 const visiblePapersList = computed(() =>
   papersList.value.filter(
     (item) =>
       item.status === "approved" &&
-      (isAdminViewingOther.value || displayAchievementIds.value.paper.has(item.id)),
+      (isAdminReviewView.value || displayAchievementIds.value.paper.has(item.id)),
   ),
 );
 const visiblePatentsList = computed(() =>
   patentsList.value.filter(
     (item) =>
       item.status === "approved" &&
-      (isAdminViewingOther.value || displayAchievementIds.value.patent.has(item.id)),
+      (isAdminReviewView.value || displayAchievementIds.value.patent.has(item.id)),
   ),
 );
 const visibleInnovationsList = computed(() =>
   innovationsList.value.filter(
     (item) =>
       item.status === "approved" &&
-      (isAdminViewingOther.value || displayAchievementIds.value.innovation.has(item.id)),
+      (isAdminReviewView.value || displayAchievementIds.value.innovation.has(item.id)),
   ),
 );
 
