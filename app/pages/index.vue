@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
       </template>
     </UPageCTA>
 
-    <div class="mx-auto max-w-5xl space-y-16">
+    <div class="space-y-16 px-6 sm:px-12 lg:px-16">
       <section aria-labelledby="ongoing-activities-heading">
         <div class="mb-5 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
