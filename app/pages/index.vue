@@ -2,13 +2,85 @@
 const appConfig = useAppConfig();
 const keyword = ref("");
 
+const { data: activities } = await useFetch<any[]>("/api/activities");
+const { data: notices } = await useFetch<any[]>("/api/notices");
+
+const now = useState("home-now", () => Date.now());
+const DAY_MS = 24 * 60 * 60 * 1000;
+let nowTimer: ReturnType<typeof setInterval> | undefined;
+
+const ongoingActivities = computed(() =>
+  (activities.value || [])
+    .filter((activity: any) => {
+      const end = new Date(activity.endDate).getTime();
+      return Number.isFinite(end) && now.value <= end;
+    })
+    .sort(
+      (a: any, b: any) =>
+        new Date(a.endDate).getTime() - new Date(b.endDate).getTime(),
+    )
+    .map((activity: any) => ({
+      ...activity,
+      daysRemaining: Math.max(
+        0,
+        Math.ceil(
+          (new Date(activity.endDate).getTime() - now.value) / DAY_MS,
+        ),
+      ),
+    })),
+);
+
+const latestNotices = computed(() =>
+  [...(notices.value || [])]
+    .sort(
+      (a: any, b: any) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+    .slice(0, 3),
+);
+
+const noticeGridClass = computed(() =>
+  latestNotices.value.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2",
+);
+
+function formatDate(value: unknown) {
+  const date = new Date(String(value || ""));
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}.${month}.${day}`;
+}
+
+function getNoticeExcerpt(content: unknown) {
+  const text = String(content || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > 160 ? `${text.slice(0, 160)}…` : text;
+}
+
 function search() {
   navigateTo({ path: "/search", query: { q: keyword.value } });
 }
+
+onMounted(() => {
+  nowTimer = setInterval(() => {
+    now.value = Date.now();
+  }, 60_000);
+});
+
+onBeforeUnmount(() => {
+  if (nowTimer) {
+    clearInterval(nowTimer);
+  }
+});
 </script>
 
 <template>
-  <UContainer>
+  <UContainer class="pb-20 sm:pb-28">
     <UPageCTA
       variant="naked"
       :title="appConfig.title"
@@ -31,5 +103,189 @@ function search() {
         </UFieldGroup>
       </template>
     </UPageCTA>
+
+    <div class="mx-auto max-w-5xl space-y-16">
+      <section aria-labelledby="ongoing-activities-heading">
+        <div class="mb-5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span
+              class="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white"
+            >
+              <UIcon name="i-lucide-calendar-clock" class="size-[18px]" />
+            </span>
+            <h2
+              id="ongoing-activities-heading"
+              class="text-xl font-semibold tracking-tight text-highlighted sm:text-2xl"
+            >
+              进行中的活动
+            </h2>
+          </div>
+          <UButton
+            to="/activities"
+            label="查看全部"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            trailing-icon="i-lucide-arrow-right"
+          />
+        </div>
+
+        <div v-if="ongoingActivities.length" class="space-y-4">
+          <NuxtLink
+            v-for="activity in ongoingActivities"
+            :key="activity.id"
+            :to="`/activities/${activity.id}`"
+            class="group relative block overflow-hidden rounded-2xl bg-primary px-6 py-7 text-white transition duration-300 hover:shadow-lg sm:px-8 sm:py-8"
+          >
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute -top-28 -right-16 size-72 rounded-full bg-white/10 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute -bottom-32 left-1/3 size-64 rounded-full bg-sky-300/10 blur-3xl"
+            />
+
+            <div
+              class="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between"
+            >
+              <div class="min-w-0 space-y-3">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-medium text-white ring-1 ring-white/20"
+                  >
+                    <span class="size-1.5 rounded-full bg-emerald-300" />
+                    进行中
+                  </span>
+                  <span
+                    v-if="activity.daysRemaining > 0"
+                    class="font-medium text-white/65"
+                  >
+                    还剩 {{ activity.daysRemaining }} 天
+                  </span>
+                  <span v-else class="font-medium text-white/65">今天截止</span>
+                </div>
+
+                <div class="space-y-1.5">
+                  <h3 class="text-xl font-semibold tracking-tight sm:text-2xl">
+                    {{ activity.name }}
+                  </h3>
+                  <p
+                    v-if="activity.description"
+                    class="line-clamp-2 max-w-2xl text-sm leading-6 text-white/70"
+                  >
+                    {{ activity.description }}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 md:flex-col md:items-end md:gap-3"
+              >
+                <div
+                  class="inline-flex items-center gap-2 text-sm text-white/70"
+                >
+                  <UIcon name="i-lucide-calendar-range" class="size-4" />
+                  <span class="tabular-nums">
+                    {{ formatDate(activity.startDate) }} —
+                    {{ formatDate(activity.endDate) }}
+                  </span>
+                </div>
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-primary shadow-sm transition-colors group-hover:bg-white/90"
+                >
+                  查看活动
+                  <UIcon
+                    name="i-lucide-arrow-right"
+                    class="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  />
+                </span>
+              </div>
+            </div>
+          </NuxtLink>
+        </div>
+        <UEmpty
+          v-else
+          variant="naked"
+          icon="i-lucide-calendar-x"
+          title="暂无进行中的活动"
+        />
+      </section>
+
+      <section aria-labelledby="latest-notices-heading">
+        <div class="mb-5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span
+              class="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white"
+            >
+              <UIcon name="i-lucide-megaphone" class="size-[18px]" />
+            </span>
+            <h2
+              id="latest-notices-heading"
+              class="text-xl font-semibold tracking-tight text-highlighted sm:text-2xl"
+            >
+              最新公告
+            </h2>
+          </div>
+          <UButton
+            to="/notices"
+            label="查看全部"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            trailing-icon="i-lucide-arrow-right"
+          />
+        </div>
+
+        <div
+          v-if="latestNotices.length"
+          v-spotlight
+          :class="['grid gap-4', noticeGridClass]"
+        >
+          <UPageCard
+            v-for="notice in latestNotices"
+            :key="notice.id"
+            :to="`/notices/${notice.id}`"
+            :title="notice.title"
+            class="group h-full"
+            :ui="{ footer: 'w-full' }"
+          >
+            <template #description>
+              <p class="line-clamp-2 text-wrap text-sm leading-6 text-muted">
+                {{ getNoticeExcerpt(notice.content) }}
+              </p>
+            </template>
+            <template #footer>
+              <div
+                class="flex w-full items-center justify-between gap-3 text-xs text-muted"
+              >
+                <time
+                  :datetime="String(notice.createdAt)"
+                  class="inline-flex items-center gap-1.5 tabular-nums"
+                >
+                  <UIcon name="i-lucide-calendar-days" class="size-3.5" />
+                  {{ formatDate(notice.createdAt) }}
+                </time>
+                <span
+                  class="inline-flex items-center gap-1 font-medium text-primary dark:text-blue-300"
+                >
+                  阅读全文
+                  <UIcon
+                    name="i-lucide-arrow-right"
+                    class="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  />
+                </span>
+              </div>
+            </template>
+          </UPageCard>
+        </div>
+        <UEmpty
+          v-else
+          variant="naked"
+          icon="i-lucide-inbox"
+          title="暂无公告"
+        />
+      </section>
+    </div>
   </UContainer>
 </template>
