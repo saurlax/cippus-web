@@ -167,6 +167,13 @@ const columns = [
   { id: "actions", header: "操作" },
 ];
 
+const personalReviewStatusOrder: Record<string, number> = {
+  pending: 0,
+  approved: 1,
+  rejected: 2,
+  draft: 3,
+};
+
 const tableData = computed<TableRecord[]>(() => {
   const rows = [
     ...toTableRecords("award", awardsList.value),
@@ -176,24 +183,35 @@ const tableData = computed<TableRecord[]>(() => {
   ];
   const keyword = searchText.value.trim().toLowerCase();
 
-  return rows.filter((item) => {
-    if (kindFilter.value !== "all" && item.achievementKind !== kindFilter.value) {
-      return false;
-    }
+  return rows
+    .filter((item) => {
+      if (kindFilter.value !== "all" && item.achievementKind !== kindFilter.value) {
+        return false;
+      }
 
-    if (statusFilter.value !== "all" && item.status !== statusFilter.value) {
-      return false;
-    }
+      if (statusFilter.value !== "all" && item.status !== statusFilter.value) {
+        return false;
+      }
 
-    if (!keyword) {
-      return true;
-    }
+      if (!keyword) {
+        return true;
+      }
 
-    return [item.titleText, item.typeText, item.statusText]
-      .join(" ")
-      .toLowerCase()
-      .includes(keyword);
-  });
+      return [item.titleText, item.typeText, item.statusText]
+        .join(" ")
+        .toLowerCase()
+        .includes(keyword);
+    })
+    .sort((a, b) => {
+      const statusOrder =
+        (personalReviewStatusOrder[a.status] ?? Number.MAX_SAFE_INTEGER) -
+        (personalReviewStatusOrder[b.status] ?? Number.MAX_SAFE_INTEGER);
+      if (statusOrder !== 0) {
+        return statusOrder;
+      }
+
+      return normalizeDateText(b.date).localeCompare(normalizeDateText(a.date));
+    });
 });
 
 function normalizeDateText(value: unknown) {

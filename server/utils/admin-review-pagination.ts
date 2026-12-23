@@ -1,3 +1,5 @@
+import { sql, type SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
 export const adminReviewListQuerySchema = z.object({
@@ -17,6 +19,20 @@ export const adminReviewStatusLabels: Record<string, string> = {
   rejected: "拒绝",
   certificate_pending: "证书待审",
 };
+
+export function adminReviewPriorityOrderBy(
+  statusColumn: AnyPgColumn,
+  certificateStatusColumn: AnyPgColumn,
+): SQL {
+  return sql`case
+    when ${statusColumn} = 'pending' then 1
+    when ${certificateStatusColumn} = 'pending' then 2
+    when ${statusColumn} = 'approved' then 3
+    when ${statusColumn} = 'rejected' then 4
+    when ${statusColumn} = 'draft' then 5
+    else 6
+  end`;
+}
 
 export const adminAwardLevelLabels: Record<string, string> = {
   national: "国家级",

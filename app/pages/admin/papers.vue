@@ -67,15 +67,14 @@ function statusColor(status: unknown) {
   }
 }
 
-function formatMembersText(members: unknown) {
+function getMemberNames(members: unknown) {
   if (!Array.isArray(members)) {
-    return "";
+    return [];
   }
 
   return members
     .map((item) => String(item || "").trim())
-    .filter((item) => item.length > 0)
-    .join(",");
+    .filter((item) => item.length > 0);
 }
 
 function normalizeMembersList(value: string[] | undefined) {
@@ -218,7 +217,26 @@ async function reviewCertificate(status: "approved" | "rejected") {
           {{ t(`papers.type.${row.original.type}`) }}
         </template>
         <template #members-cell="{ row }">
-          {{ formatMembersText(row.original.members) || "-" }}
+          <span v-if="!getMemberNames(row.original.members).length">-</span>
+          <template
+            v-for="(member, index) in getMemberNames(row.original.members)"
+            v-else
+            :key="`${member}-${index}`"
+          >
+            <ULink
+              :to="`/users/${encodeURIComponent(member)}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-primary hover:underline"
+              :title="`查看 ${member} 的主页`"
+            >
+              {{ member }}
+            </ULink>
+            <span
+              v-if="index < getMemberNames(row.original.members).length - 1"
+              class="text-muted"
+            >, </span>
+          </template>
         </template>
         <template #date-cell="{ row }">
           {{ formatDateTimeText(row.original.date) }}
@@ -300,7 +318,22 @@ async function reviewCertificate(status: "approved" | "rejected") {
           name="members"
           description="按顺序输入成员用户名"
         >
-          <UInputTags v-model="membersTags" class="w-full" />
+          <template #label="{ label }">
+            {{ label }}<span class="ml-1 text-error">请点击检查是否有重复申请的情况</span>
+          </template>
+          <UInputTags v-model="membersTags" class="w-full">
+            <template #item-text="{ item }">
+              <ULink
+                :to="`/users/${encodeURIComponent(String(item))}`"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary hover:underline"
+                :title="`查看 ${item} 的主页`"
+              >
+                {{ item }}
+              </ULink>
+            </template>
+          </UInputTags>
         </UFormField>
         <UFormField label="状态" name="status" required>
           <USelect

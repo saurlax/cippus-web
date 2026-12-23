@@ -21,7 +21,16 @@ export default defineEventHandler(async (event) => {
         },
       },
     },
-    orderBy: schema.awards.updatedAt,
+    orderBy:
+      query.status === "all"
+        ? [
+            adminReviewPriorityOrderBy(
+              schema.awards.status,
+              schema.awards.certificateStatus,
+            ),
+            schema.awards.updatedAt,
+          ]
+        : schema.awards.updatedAt,
     where,
     limit: query.search ? undefined : query.pageSize,
     offset: query.search ? undefined : (query.page - 1) * query.pageSize,
