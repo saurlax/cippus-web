@@ -6,6 +6,7 @@ const { t } = useI18n();
 
 const username = computed(() => String(route.params.username || ""));
 const isSelf = computed(() => sessionUser.value?.username === username.value);
+const isAdminViewer = computed(() => Boolean(sessionUser.value?.admin));
 const canEditRecords = computed(
   () =>
     !!sessionUser.value &&
@@ -137,7 +138,7 @@ const approvedAwards = computed(() => awardsList.value.filter((item) => item.sta
 const approvedPapers = computed(() => papersList.value.filter((item) => item.status === "approved"));
 const approvedPatents = computed(() => patentsList.value.filter((item) => item.status === "approved"));
 const approvedInnovations = computed(() => innovationsList.value.filter((item) => item.status === "approved"));
-// 个人主页严格跟随“展示设置”：只展示已勾选且已通过审核的成果，本人视图与访客一致
+// 普通用户（含本人）严格跟随“展示设置”；管理员查看时展示全部已通过成果，便于审核
 const displayAchievementIds = computed(() => {
   const display = user.value?.displayAchievements || {};
 
@@ -151,26 +152,29 @@ const displayAchievementIds = computed(() => {
 const visibleAwardsList = computed(() =>
   awardsList.value.filter(
     (item) =>
-      item.status === "approved" && displayAchievementIds.value.award.has(item.id),
+      item.status === "approved" &&
+      (isAdminViewer.value || displayAchievementIds.value.award.has(item.id)),
   ),
 );
 const visiblePapersList = computed(() =>
   papersList.value.filter(
     (item) =>
-      item.status === "approved" && displayAchievementIds.value.paper.has(item.id),
+      item.status === "approved" &&
+      (isAdminViewer.value || displayAchievementIds.value.paper.has(item.id)),
   ),
 );
 const visiblePatentsList = computed(() =>
   patentsList.value.filter(
     (item) =>
-      item.status === "approved" && displayAchievementIds.value.patent.has(item.id),
+      item.status === "approved" &&
+      (isAdminViewer.value || displayAchievementIds.value.patent.has(item.id)),
   ),
 );
 const visibleInnovationsList = computed(() =>
   innovationsList.value.filter(
     (item) =>
       item.status === "approved" &&
-      displayAchievementIds.value.innovation.has(item.id),
+      (isAdminViewer.value || displayAchievementIds.value.innovation.has(item.id)),
   ),
 );
 
