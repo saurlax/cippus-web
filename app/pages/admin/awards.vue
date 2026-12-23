@@ -67,16 +67,6 @@ function statusColor(status: unknown) {
   }
 }
 
-function getMemberNames(members: unknown) {
-  if (!Array.isArray(members)) {
-    return [];
-  }
-
-  return members
-    .map((item) => String(item || "").trim())
-    .filter((item) => item.length > 0);
-}
-
 function normalizeMembersList(value: string[] | undefined) {
   return Array.from(
     new Set(
@@ -106,7 +96,6 @@ const columns = [
   { accessorKey: "contest.title", header: "比赛" },
   { accessorKey: "level", header: "级别" },
   { accessorKey: "type", header: "类型" },
-  { accessorKey: "members", header: "成员排序" },
   { accessorKey: "date", header: "获奖时间" },
   { accessorKey: "status", header: "状态" },
   { accessorKey: "updatedAt", header: "更新时间" },
@@ -223,28 +212,6 @@ async function reviewCertificate(status: "approved" | "rejected") {
         </template>
         <template #type-cell="{ row }">
           {{ t(`awards.type.${row.original.type}`) }}
-        </template>
-        <template #members-cell="{ row }">
-          <span v-if="!getMemberNames(row.original.members).length">-</span>
-          <template
-            v-for="(member, index) in getMemberNames(row.original.members)"
-            v-else
-            :key="`${member}-${index}`"
-          >
-            <ULink
-              :to="`/users/${encodeURIComponent(member)}?from=admin`"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary hover:underline"
-              :title="`查看 ${member} 的主页`"
-            >
-              {{ member }}
-            </ULink>
-            <span
-              v-if="index < getMemberNames(row.original.members).length - 1"
-              class="text-muted"
-            >, </span>
-          </template>
         </template>
         <template #date-cell="{ row }">
           {{ formatDateTimeText(row.original.date) }}
