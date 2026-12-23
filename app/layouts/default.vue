@@ -12,6 +12,10 @@ const navItems = computed(() => {
       label: "收录竞赛",
       to: "/contests",
     },
+    {
+      label: "Q&A",
+      to: "/qa",
+    },
   ];
   if (user.value) {
     links.push({ label: "奖项审核", to: "/reviews" });

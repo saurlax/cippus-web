@@ -198,6 +198,15 @@ export const notices = pgTable("notices", {
     .$onUpdate(() => new Date()),
 });
 
+export const qaContents = pgTable("qa_contents", {
+  id: integer("id").primaryKey(),
+  content: text("content").notNull().default(""),
+  updatedAt: timestamp("updated_at", { mode: "date" })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
 export const userNotifications = pgTable(
   "user_notifications",
   {

@@ -63,6 +63,12 @@ const items: NavigationMenuItem[] = [
     value: "notices",
   },
   {
+    label: "Q&A 管理",
+    icon: "i-lucide-circle-help",
+    to: "/admin/qa",
+    value: "qa",
+  },
+  {
     label: "用户管理",
     icon: "i-lucide-users",
     to: "/admin/users",
