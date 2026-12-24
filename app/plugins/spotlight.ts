@@ -2,10 +2,19 @@ import type { ObjectDirective } from "vue";
 
 const CARD_SELECTOR = '[data-slot="root"]';
 const ACTIVE_ATTRIBUTE = "data-spotlight-active";
+const SPOTLIGHT_COLORS = ["#c084fc", "#7dd3fc", "#86efac"] as const;
+let spotlightColorIndex = 0;
 
 const cleanups = new WeakMap<HTMLElement, () => void>();
 
-// 挂在卡片容器上：鼠标在容器内移动时，找到当前悬停的卡片并写入指针坐标。
+function takeNextSpotlightColor() {
+  const color = SPOTLIGHT_COLORS[spotlightColorIndex] ?? SPOTLIGHT_COLORS[0];
+  spotlightColorIndex = (spotlightColorIndex + 1) % SPOTLIGHT_COLORS.length;
+  return color;
+}
+
+// 挂在卡片容器上：鼠标进入一张卡片时，从全局色板取下一个颜色并写入指针坐标。
+// 同一张卡片内移动只更新坐标；移出后再次进入会切换到下一个颜色。
 // 光斑本身由 app.vue 里的 [data-spotlight-active] 规则绘制，不改变布局与点击层。
 const spotlight: ObjectDirective<HTMLElement> = {
   mounted(el) {
@@ -43,6 +52,7 @@ const spotlight: ObjectDirective<HTMLElement> = {
       if (card !== activeCard) {
         clearActive();
         activeCard = card;
+        card.style.setProperty("--spotlight-color", takeNextSpotlightColor());
       }
 
       const rect = card.getBoundingClientRect();

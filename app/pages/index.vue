@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
           v-if="ongoingActivities.length"
           v-spotlight
           class="space-y-4"
-          style="--spotlight-color: #c084fc; --spotlight-strength: 22%"
+          style="--spotlight-strength: 22%"
         >
           <NuxtLink
             v-for="activity in ongoingActivities"
