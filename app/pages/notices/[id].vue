@@ -20,7 +20,7 @@ const links = [
 
     <UPage>
       <UPageBody>
-        <MDC :value="notice.content" />
+        <MarkdownArticle :content="notice.content" :show-toc="false" />
       </UPageBody>
     </UPage>
   </UContainer>

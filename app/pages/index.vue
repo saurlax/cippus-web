@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { markdownToPlainText } from "~/utils/markdown-text";
+
 const appConfig = useAppConfig();
 const keyword = ref("");
 
@@ -56,9 +58,7 @@ function formatDate(value: unknown) {
 }
 
 function getNoticeExcerpt(content: unknown) {
-  const text = String(content || "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = markdownToPlainText(String(content || ""));
   return text.length > 160 ? `${text.slice(0, 160)}…` : text;
 }
 

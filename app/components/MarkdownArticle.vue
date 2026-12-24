@@ -1,12 +1,12 @@
 <script setup lang="ts">
-type QaTocLink = {
+type MarkdownTocLink = {
   id?: string;
   text?: string;
   depth?: number;
-  children?: QaTocLink[];
+  children?: MarkdownTocLink[];
 };
 
-type FlatQaTocLink = {
+type FlatMarkdownTocLink = {
   id: string;
   text: string;
   depth: number;
@@ -21,15 +21,17 @@ const props = withDefaults(
 );
 
 // 只渲染 Markdown 语法，不执行内容中的原始 HTML。
-const qaMarkdownParserOptions = {
+const markdownParserOptions = {
   rehype: {
     options: { allowDangerousHtml: false },
     plugins: { "rehype-raw": false as const },
   },
 };
 
-function flattenTocLinks(links: QaTocLink[] | undefined): FlatQaTocLink[] {
-  const result: FlatQaTocLink[] = [];
+function flattenTocLinks(
+  links: MarkdownTocLink[] | undefined,
+): FlatMarkdownTocLink[] {
+  const result: FlatMarkdownTocLink[] = [];
 
   for (const link of links || []) {
     if (link.id && link.text) {
@@ -47,11 +49,11 @@ function flattenTocLinks(links: QaTocLink[] | undefined): FlatQaTocLink[] {
   return result;
 }
 
-function getTocLinks(links: QaTocLink[] | undefined) {
+function getTocLinks(links: MarkdownTocLink[] | undefined) {
   return props.showToc ? flattenTocLinks(links) : [];
 }
 
-function getLayoutClass(links: QaTocLink[] | undefined) {
+function getLayoutClass(links: MarkdownTocLink[] | undefined) {
   return getTocLinks(links).length
     ? "lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:gap-4"
     : "";
@@ -63,7 +65,7 @@ function getLayoutClass(links: QaTocLink[] | undefined) {
     v-if="content.trim()"
     :value="content"
     :partial="false"
-    :parser-options="qaMarkdownParserOptions"
+    :parser-options="markdownParserOptions"
     v-slot="{ toc, body, data }"
   >
     <div class="grid gap-6" :class="getLayoutClass(toc?.links)">

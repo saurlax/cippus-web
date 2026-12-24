@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
             <div
               class="max-h-[calc(100vh-17rem)] min-h-72 overflow-y-auto pr-1"
             >
-              <QaMarkdown :content="content" :show-toc="false">
+              <MarkdownArticle :content="content" :show-toc="false">
                 <template #empty>
                   <div
                     class="flex min-h-72 items-center justify-center rounded-2xl border border-dashed border-default bg-elevated/20 px-6 text-sm text-muted"
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
                     在左侧输入 Markdown 后，这里会实时显示预览
                   </div>
                 </template>
-              </QaMarkdown>
+              </MarkdownArticle>
             </div>
           </section>
         </div>

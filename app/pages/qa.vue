@@ -44,7 +44,7 @@ useHead({ title: "Q&A" });
       </UPageHeader>
 
       <div class="mt-8">
-        <QaMarkdown :content="qa?.content || ''">
+        <MarkdownArticle :content="qa?.content || ''">
           <template #empty>
             <div
               class="rounded-2xl border border-dashed border-default bg-elevated/20 px-6 py-16"
@@ -57,7 +57,7 @@ useHead({ title: "Q&A" });
               />
             </div>
           </template>
-        </QaMarkdown>
+        </MarkdownArticle>
       </div>
     </div>
   </UContainer>
