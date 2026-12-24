@@ -836,6 +836,9 @@ function pathForRecordKind(kind: AchievementKind) {
                     class="w-full"
                     :disabled="viewOnly"
                   />
+                  <p class="mt-1 text-xs text-error">
+                    伴随大创的成就不能再被单独使用加分
+                  </p>
                 </UFormField>
               </template>
               <UFormField label="获奖时间" name="date" required>
