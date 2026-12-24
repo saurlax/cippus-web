@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MarkdownArticle from "~/components/MarkdownArticle.vue";
+
 type QaDocument = {
   content: string;
   updatedAt: string | null;

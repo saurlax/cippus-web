@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MarkdownArticle from "~/components/MarkdownArticle.vue";
+
 const route = useRoute();
 const { data: notice } = await useFetch(`/api/notices/${route.params.id}`);
 if (!notice.value) {

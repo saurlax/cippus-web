@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MarkdownArticle from "~/components/MarkdownArticle.vue";
+
 type NoticeDocument = {
   id: number;
   title: string;
