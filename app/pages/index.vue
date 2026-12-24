@@ -193,12 +193,12 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <span
-                  class="inline-flex items-center gap-1.5 rounded-full bg-primary/5 px-4 py-2 text-sm font-medium text-primary ring-1 ring-primary/15 transition-colors group-hover:bg-primary group-hover:text-white dark:bg-white/5 dark:text-blue-200 dark:ring-white/10 dark:group-hover:bg-blue-300 dark:group-hover:text-slate-950"
+                  class="group/button inline-flex items-center gap-1.5 rounded-full bg-primary/5 px-4 py-2 text-sm font-medium text-primary ring-1 ring-primary/15 transition-colors hover:bg-primary hover:text-white dark:bg-white/5 dark:text-blue-200 dark:ring-white/10 dark:hover:bg-blue-300 dark:hover:text-slate-950"
                 >
                   查看活动
                   <UIcon
                     name="i-lucide-arrow-right"
-                    class="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    class="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5"
                   />
                 </span>
               </div>
