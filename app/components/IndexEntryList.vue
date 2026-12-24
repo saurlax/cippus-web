@@ -42,7 +42,12 @@ function getDateParts(value: string | Date) {
 </script>
 
 <template>
-  <div v-if="items.length" v-spotlight class="space-y-3 sm:space-y-4">
+  <div
+    v-if="items.length"
+    v-spotlight
+    class="space-y-3 sm:space-y-4"
+    style="--spotlight-color: #c084fc; --spotlight-strength: 22%"
+  >
     <NuxtLink
       v-for="item in items"
       :key="item.id"
