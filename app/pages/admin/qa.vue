@@ -14,10 +14,17 @@ const content = ref(qa.value?.content || "");
 const savedContent = ref(qa.value?.content || "");
 const updatedAt = ref<string | null>(qa.value?.updatedAt || null);
 const saving = ref(false);
+const uploadingImages = ref(0);
+const editorRef = ref<{ textareaRef?: HTMLTextAreaElement } | null>(null);
+let uploadSequence = 0;
 
 const dirty = computed(
   () => content.value.trim() !== savedContent.value.trim(),
 );
+
+function getErrorMessage(error: any) {
+  return error?.data?.message || error?.message || "请稍后重试";
+}
 
 function formatSavedAt(value: string) {
   const date = new Date(value);
@@ -29,7 +36,7 @@ function formatSavedAt(value: string) {
 }
 
 async function saveQa() {
-  if (saving.value || !dirty.value) {
+  if (saving.value || uploadingImages.value > 0 || !dirty.value) {
     return;
   }
 
@@ -47,11 +54,133 @@ async function saveQa() {
   } catch (error: any) {
     toast.add({
       title: "保存失败",
-      description: error?.data?.message || error?.message || "请稍后重试",
+      description: getErrorMessage(error),
       color: "error",
     });
   } finally {
     saving.value = false;
+  }
+}
+
+async function restoreEditorSelection(start: number, end: number) {
+  await nextTick();
+  const textarea = editorRef.value?.textareaRef;
+  if (!textarea) {
+    return;
+  }
+
+  textarea.focus();
+  textarea.setSelectionRange(start, end);
+}
+
+function replaceImageMarker(marker: string, replacement: string) {
+  const markerIndex = content.value.indexOf(marker);
+  if (markerIndex < 0) {
+    return;
+  }
+
+  const textarea = editorRef.value?.textareaRef;
+  const selectionStart = textarea?.selectionStart;
+  const selectionEnd = textarea?.selectionEnd;
+  const wasFocused = textarea && document.activeElement === textarea;
+
+  content.value =
+    content.value.slice(0, markerIndex) +
+    replacement +
+    content.value.slice(markerIndex + marker.length);
+
+  if (wasFocused && selectionStart !== undefined && selectionEnd !== undefined) {
+    const delta = replacement.length - marker.length;
+    const nextStart =
+      selectionStart > markerIndex
+        ? Math.max(markerIndex, selectionStart + delta)
+        : selectionStart;
+    const nextEnd =
+      selectionEnd > markerIndex
+        ? Math.max(markerIndex, selectionEnd + delta)
+        : selectionEnd;
+    void restoreEditorSelection(nextStart, nextEnd);
+  }
+}
+
+async function uploadPastedImage(file: File, marker: string) {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const uploaded = await $fetch<{ url: string }>("/api/admin/qa/images", {
+      method: "POST",
+      body: formData,
+    });
+
+    replaceImageMarker(marker, `![图片](${uploaded.url})`);
+  } catch (error: any) {
+    replaceImageMarker(marker, "");
+    toast.add({
+      title: "图片上传失败",
+      description: getErrorMessage(error),
+      color: "error",
+    });
+  } finally {
+    uploadingImages.value = Math.max(0, uploadingImages.value - 1);
+  }
+}
+
+function handleEditorPaste(event: ClipboardEvent) {
+  const clipboard = event.clipboardData;
+  if (!clipboard) {
+    return;
+  }
+
+  let files: File[] = [];
+
+  for (const item of Array.from(clipboard.items)) {
+    if (item.kind !== "file" || !item.type.startsWith("image/")) {
+      continue;
+    }
+
+    const file = item.getAsFile();
+    if (file) {
+      files.push(file);
+    }
+  }
+
+  if (!files.length) {
+    files = Array.from(clipboard.files).filter((file) =>
+      file.type.startsWith("image/"),
+    );
+  }
+
+  if (!files.length) {
+    return;
+  }
+
+  event.preventDefault();
+
+  const textarea = event.target as HTMLTextAreaElement | null;
+  if (!textarea) {
+    return;
+  }
+
+  const selectionStart = textarea.selectionStart ?? content.value.length;
+  const selectionEnd = textarea.selectionEnd ?? selectionStart;
+  const uploads = files.map((file) => ({
+    file,
+    marker: `<!--qa-image-upload-${Date.now().toString(36)}-${++uploadSequence}-->`,
+  }));
+  const insertion = uploads.map((upload) => upload.marker).join("");
+
+  content.value =
+    content.value.slice(0, selectionStart) +
+    insertion +
+    content.value.slice(selectionEnd);
+  uploadingImages.value += uploads.length;
+  void restoreEditorSelection(
+    selectionStart + insertion.length,
+    selectionStart + insertion.length,
+  );
+
+  for (const upload of uploads) {
+    void uploadPastedImage(upload.file, upload.marker);
   }
 }
 
@@ -90,7 +219,7 @@ onBeforeUnmount(() => {
             icon="i-lucide-save"
             label="保存"
             :loading="saving"
-            :disabled="!dirty || saving"
+            :disabled="!dirty || saving || uploadingImages > 0"
             @click="saveQa"
           />
         </template>
@@ -104,7 +233,7 @@ onBeforeUnmount(() => {
           variant="subtle"
           icon="i-lucide-lightbulb"
           title="Markdown 编写提示"
-          description="使用 ## 作为主要标题、### 作为子标题，前端会自动生成目录索引；支持列表、表格、引用、链接和代码块。"
+          description="使用 ## 作为主要标题、### 作为子标题，前端会自动生成目录索引；支持列表、表格、引用、链接和代码块。在编辑区直接粘贴图片，会自动上传并插入到光标所在位置。"
         />
 
         <div class="grid gap-4 xl:grid-cols-2">
@@ -113,7 +242,17 @@ onBeforeUnmount(() => {
               <h3 class="text-sm font-medium text-highlighted">
                 Markdown 内容
               </h3>
-              <span class="text-xs text-muted">
+              <span
+                v-if="uploadingImages > 0"
+                class="inline-flex items-center gap-1.5 text-xs text-primary"
+              >
+                <UIcon
+                  name="i-lucide-loader-circle"
+                  class="size-3.5 animate-spin"
+                />
+                正在上传 {{ uploadingImages }} 张图片…
+              </span>
+              <span v-else class="text-xs text-muted">
                 {{
                   dirty
                     ? "有未保存的修改"
@@ -124,11 +263,13 @@ onBeforeUnmount(() => {
               </span>
             </div>
             <UTextarea
+              ref="editorRef"
               v-model="content"
               :rows="24"
               class="w-full font-mono text-sm leading-6"
               placeholder="## 标题\n\n在这里编写 Q&A 内容……"
               aria-label="Q&A Markdown 内容"
+              @paste="handleEditorPaste"
             />
           </section>
 
