@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <span
-                  class="group/button inline-flex items-center gap-1.5 rounded-full bg-primary/5 px-4 py-2 text-sm font-medium text-primary ring-1 ring-primary/15 transition-colors hover:bg-primary hover:text-white dark:bg-white/5 dark:text-blue-200 dark:ring-white/10 dark:hover:bg-blue-300 dark:hover:text-slate-950"
+                  class="group/button inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90"
                 >
                   查看活动
                   <UIcon
