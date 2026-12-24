@@ -29,7 +29,7 @@ useHead({
   background-image: radial-gradient(
     var(--spotlight-size, 400px) var(--spotlight-size, 400px) at
       var(--spotlight-x, 0px) var(--spotlight-y, 0px),
-    color-mix(in oklab, var(--spotlight-color, var(--ui-primary)) var(--spotlight-strength, 12%), transparent),
+    color-mix(in oklab, var(--spotlight-color, #c084fc) var(--spotlight-strength, 12%), transparent),
     transparent 70%
   );
   background-repeat: no-repeat;
