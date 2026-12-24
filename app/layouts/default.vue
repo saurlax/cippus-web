@@ -79,18 +79,18 @@ watch(
 
 const headerUi = {
   title:
-    "rounded-xl transition duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none",
+    "rounded-xl transition duration-200 ease-out hover:opacity-80 active:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none",
   toggle:
-    "rounded-full transition duration-200 ease-out hover:scale-105 hover:bg-[#c084fc]/15 hover:text-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 motion-reduce:transition-none",
+    "rounded-full transition duration-200 ease-out hover:bg-[#c084fc]/15 hover:text-primary active:bg-[#c084fc]/20 active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 dark:active:text-blue-300 motion-reduce:transition-none",
 };
 
 const navUi = {
   link: [
     "rounded-full px-3 py-1.5 before:inset-0 before:rounded-full",
     "transition duration-200 ease-out before:transition-colors",
-    "hover:-translate-y-0.5 hover:text-primary",
+    "hover:text-primary",
     "data-[active]:text-primary",
-    "active:translate-y-0 active:scale-[0.97]",
+    "active:opacity-70",
     "dark:hover:text-blue-300 dark:data-[active]:text-blue-300",
     "motion-reduce:transition-none",
   ].join(" "),
@@ -112,11 +112,7 @@ const navUi = {
           variant="ghost"
           icon="i-lucide-bell"
           aria-label="站内信"
-          class="group/bell inline-flex size-10 items-center justify-center rounded-full p-0 transition duration-200 ease-out hover:scale-105 hover:bg-transparent hover:text-primary active:scale-95 active:bg-transparent focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 motion-reduce:transition-none"
-          :ui="{
-            leadingIcon:
-              'size-5 transition-transform duration-200 ease-out group-hover/bell:scale-110 motion-reduce:transition-none',
-          }"
+          class="inline-flex size-10 items-center justify-center rounded-full p-0 transition duration-200 ease-out hover:bg-transparent hover:text-primary active:bg-transparent active:opacity-70 focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 motion-reduce:transition-none"
         />
         <span
           v-if="unreadCount > 0"
@@ -127,7 +123,7 @@ const navUi = {
       </div>
       <UDropdownMenu :items="userItems">
         <div
-          class="-m-1 inline-flex cursor-pointer rounded-full p-1 transition duration-200 ease-out hover:scale-[1.04] active:scale-95 motion-reduce:transition-none"
+          class="-m-1 inline-flex cursor-pointer rounded-full p-1 transition duration-200 ease-out hover:opacity-85 active:opacity-65 motion-reduce:transition-none"
         >
           <UAvatar
             v-if="loggedIn && (avatarUrl || user?.name)"
