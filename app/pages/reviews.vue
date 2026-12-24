@@ -836,8 +836,8 @@ function pathForRecordKind(kind: AchievementKind) {
                     class="w-full"
                     :disabled="viewOnly"
                   />
-                  <p class="mt-1 text-xs text-error">
-                    伴随大创的成就不能再被单独使用加分
+                  <p class="mt-1 text-xs text-info">
+                    伴随大创的成就在申报时不能再单独加分
                   </p>
                 </UFormField>
               </template>
