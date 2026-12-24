@@ -79,7 +79,7 @@ watch(
 
 const headerUi = {
   title:
-    "rounded-xl transition duration-200 ease-out hover:scale-[1.03] hover:drop-shadow-[0_4px_12px_rgba(192,132,252,0.5)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none",
+    "rounded-xl transition duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none",
   toggle:
     "rounded-full transition duration-200 ease-out hover:scale-105 hover:bg-[#c084fc]/15 hover:text-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 motion-reduce:transition-none",
 };
