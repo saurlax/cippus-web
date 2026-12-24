@@ -537,6 +537,91 @@ export async function removeAchievementFromApplications(
   return applicationIds;
 }
 
+function applicationAchievementKey(type: string, id: number) {
+  return `${type}:${id}`;
+}
+
+async function getApplicationClaimContext(username: string) {
+  const applicant = await db.query.users.findFirst({
+    where: eq(schema.users.username, username),
+    columns: { id: true },
+  });
+  const appliedBaseKeys = new Set<string>();
+  const appliedInnovationSourceKeys = new Set<string>();
+
+  if (!applicant) {
+    return { appliedBaseKeys, appliedInnovationSourceKeys };
+  }
+
+  const appliedItems = await db
+    .select({
+      achievementType: schema.applicationItems.achievementType,
+      achievementId: schema.applicationItems.achievementId,
+    })
+    .from(schema.applicationItems)
+    .innerJoin(
+      schema.applications,
+      eq(schema.applicationItems.applicationId, schema.applications.id),
+    )
+    .where(eq(schema.applications.userId, applicant.id));
+
+  const appliedInnovationIds = new Set<number>();
+  for (const item of appliedItems) {
+    if (item.achievementType === "innovation") {
+      appliedInnovationIds.add(item.achievementId);
+    } else {
+      appliedBaseKeys.add(
+        applicationAchievementKey(item.achievementType, item.achievementId),
+      );
+    }
+  }
+
+  if (appliedInnovationIds.size > 0) {
+    const appliedInnovations = await db.query.innovations.findMany({
+      where: inArray(schema.innovations.id, Array.from(appliedInnovationIds)),
+      columns: { sourceType: true, sourceId: true },
+    });
+
+    for (const innovation of appliedInnovations) {
+      if (innovation.sourceType && innovation.sourceId) {
+        appliedInnovationSourceKeys.add(
+          innovationSourceKey(innovation.sourceType, innovation.sourceId),
+        );
+      }
+    }
+  }
+
+  return { appliedBaseKeys, appliedInnovationSourceKeys };
+}
+
+export async function getAppliedAchievementConflict(input: {
+  username: string;
+  achievementType: AchievementTypeValue;
+  achievementId: number;
+}) {
+  const claims = await getApplicationClaimContext(input.username);
+
+  if (input.achievementType === "innovation") {
+    const innovation = await db.query.innovations.findFirst({
+      where: eq(schema.innovations.id, input.achievementId),
+      columns: { sourceType: true, sourceId: true },
+    });
+    const sourceKey =
+      innovation?.sourceType && innovation.sourceId
+        ? innovationSourceKey(innovation.sourceType, innovation.sourceId)
+        : null;
+
+    return sourceKey && claims.appliedBaseKeys.has(sourceKey)
+      ? "该大创所关联的成果已单独申报，不能重复申报此大创"
+      : null;
+  }
+
+  const sourceKey = innovationSourceKey(input.achievementType, input.achievementId);
+  return claims.appliedInnovationSourceKeys.has(sourceKey)
+    ? "包含该成果的大创已申报，不能重复单独申报此成果"
+    : null;
+}
+
 export async function listEligibleAchievements(activityId: number, username: string) {
   const activity = await db.query.activities.findFirst({
     where: eq(schema.activities.id, activityId),
@@ -549,19 +634,9 @@ export async function listEligibleAchievements(activityId: number, username: str
   const startDate = activity.startDate;
   const endDate = activity.endDate;
 
-  const [claimedSources, awards, papers, patents, innovations] = await Promise.all([
-    db.query.innovations.findMany({
-      where: and(
-        sql`"innovations"."members" @> ARRAY[${username}]::text[]`,
-        sql`"innovations"."source_type" IS NOT NULL`,
-        sql`"innovations"."source_id" IS NOT NULL`,
-        sql`"innovations"."status" <> 'rejected'`,
-      ),
-      columns: {
-        sourceType: true,
-        sourceId: true,
-      },
-    }),
+  const claims = await getApplicationClaimContext(username);
+
+  const [awards, papers, patents, innovations] = await Promise.all([
     db.query.awards.findMany({
       where: and(
         sql`"awards"."members" @> ARRAY[${username}]::text[]`,
@@ -599,23 +674,33 @@ export async function listEligibleAchievements(activityId: number, username: str
     }),
   ]);
 
-  const claimedSourceKeys = new Set(
-    claimedSources.map((item) =>
-      innovationSourceKey(String(item.sourceType || ""), Number(item.sourceId || 0)),
-    ),
-  );
-
   return {
     activity,
     awards: awards.filter(
-      (item) => !claimedSourceKeys.has(innovationSourceKey("award", item.id)),
+      (item) =>
+        !claims.appliedInnovationSourceKeys.has(
+          innovationSourceKey("award", item.id),
+        ),
     ),
     papers: papers.filter(
-      (item) => !claimedSourceKeys.has(innovationSourceKey("paper", item.id)),
+      (item) =>
+        !claims.appliedInnovationSourceKeys.has(
+          innovationSourceKey("paper", item.id),
+        ),
     ),
     patents: patents.filter(
-      (item) => !claimedSourceKeys.has(innovationSourceKey("patent", item.id)),
+      (item) =>
+        !claims.appliedInnovationSourceKeys.has(
+          innovationSourceKey("patent", item.id),
+        ),
     ),
-    innovations,
+    innovations: innovations.filter(
+      (item) =>
+        !item.sourceType ||
+        !item.sourceId ||
+        !claims.appliedBaseKeys.has(
+          innovationSourceKey(item.sourceType, item.sourceId),
+        ),
+    ),
   };
 }

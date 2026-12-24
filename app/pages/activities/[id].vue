@@ -745,6 +745,9 @@ watch(selectedAchievementType, () => {
               placeholder="请选择成就"
             />
           </UFormField>
+          <p class="text-xs leading-5 text-muted">
+            已申报过大创的关联成果，不能再单独申报；已单独申报过的成果，也不能再申报包含它的大创（跨活动同样适用）。该限制仅针对本人，其他成员不受影响，互斥条目不会显示在上方选项中。
+          </p>
         </div>
       </template>
 
