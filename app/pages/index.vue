@@ -130,49 +130,50 @@ onBeforeUnmount(() => {
           />
         </div>
 
-        <div v-if="ongoingActivities.length" class="space-y-4">
+        <div
+          v-if="ongoingActivities.length"
+          v-spotlight
+          class="space-y-4"
+          style="--spotlight-color: #c084fc; --spotlight-strength: 22%"
+        >
           <NuxtLink
             v-for="activity in ongoingActivities"
             :key="activity.id"
             :to="`/activities/${activity.id}`"
-            class="group relative block overflow-hidden rounded-2xl bg-primary px-6 py-7 text-white transition duration-300 hover:shadow-lg sm:px-8 sm:py-8"
+            data-slot="root"
+            class="group relative block overflow-hidden rounded-2xl border border-default bg-default px-6 py-7 transition duration-300 hover:border-primary/20 hover:shadow-md sm:px-8 sm:py-8 dark:hover:border-blue-300/25"
           >
-            <div
-              aria-hidden="true"
-              class="pointer-events-none absolute -top-28 -right-16 size-72 rounded-full bg-white/10 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              class="pointer-events-none absolute -bottom-32 left-1/3 size-64 rounded-full bg-sky-300/10 blur-3xl"
-            />
-
             <div
               class="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between"
             >
               <div class="min-w-0 space-y-3">
                 <div class="flex flex-wrap items-center gap-2.5 text-xs">
                   <span
-                    class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-medium text-white ring-1 ring-white/20"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20"
                   >
-                    <span class="size-1.5 rounded-full bg-emerald-300" />
+                    <span
+                      class="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-300"
+                    />
                     进行中
                   </span>
                   <span
                     v-if="activity.daysRemaining > 0"
-                    class="font-medium text-white/65"
+                    class="font-medium text-muted"
                   >
                     还剩 {{ activity.daysRemaining }} 天
                   </span>
-                  <span v-else class="font-medium text-white/65">今天截止</span>
+                  <span v-else class="font-medium text-muted">今天截止</span>
                 </div>
 
                 <div class="space-y-1.5">
-                  <h3 class="text-xl font-semibold tracking-tight sm:text-2xl">
+                  <h3
+                    class="text-xl font-semibold tracking-tight text-highlighted transition-colors group-hover:text-primary sm:text-2xl dark:group-hover:text-blue-300"
+                  >
                     {{ activity.name }}
                   </h3>
                   <p
                     v-if="activity.description"
-                    class="line-clamp-2 max-w-2xl text-sm leading-6 text-white/70"
+                    class="line-clamp-2 max-w-2xl text-sm leading-6 text-muted"
                   >
                     {{ activity.description }}
                   </p>
@@ -183,7 +184,7 @@ onBeforeUnmount(() => {
                 class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 md:flex-col md:items-end md:gap-3"
               >
                 <div
-                  class="inline-flex items-center gap-2 text-sm text-white/70"
+                  class="inline-flex items-center gap-2 text-sm text-muted"
                 >
                   <UIcon name="i-lucide-calendar-range" class="size-4" />
                   <span class="tabular-nums">
@@ -192,7 +193,7 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <span
-                  class="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-primary shadow-sm transition-colors group-hover:bg-white/90"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-primary/5 px-4 py-2 text-sm font-medium text-primary ring-1 ring-primary/15 transition-colors group-hover:bg-primary group-hover:text-white dark:bg-white/5 dark:text-blue-200 dark:ring-white/10 dark:group-hover:bg-blue-300 dark:group-hover:text-slate-950"
                 >
                   查看活动
                   <UIcon
