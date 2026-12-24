@@ -112,7 +112,7 @@ const navUi = {
           variant="ghost"
           icon="i-lucide-bell"
           aria-label="站内信"
-          class="group/bell size-10 rounded-full p-0 transition duration-200 ease-out hover:scale-105 hover:text-primary active:scale-95 dark:hover:text-blue-300 motion-reduce:transition-none"
+          class="group/bell inline-flex size-10 items-center justify-center rounded-full p-0 transition duration-200 ease-out hover:scale-105 hover:bg-transparent hover:text-primary active:scale-95 active:bg-transparent focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 motion-reduce:transition-none"
           :ui="{
             leadingIcon:
               'size-5 transition-transform duration-200 ease-out group-hover/bell:scale-110 motion-reduce:transition-none',
