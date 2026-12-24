@@ -88,9 +88,8 @@ const navUi = {
   link: [
     "rounded-full px-3 py-1.5 before:inset-0 before:rounded-full",
     "transition duration-200 ease-out before:transition-colors",
-    "hover:-translate-y-0.5 hover:text-primary hover:before:bg-[#c084fc]/15",
-    "hover:shadow-[0_6px_18px_-10px_rgba(192,132,252,0.75)]",
-    "data-[active]:text-primary data-[active]:before:bg-[#c084fc]/15",
+    "hover:-translate-y-0.5 hover:text-primary",
+    "data-[active]:text-primary",
     "active:translate-y-0 active:scale-[0.97]",
     "dark:hover:text-blue-300 dark:data-[active]:text-blue-300",
     "motion-reduce:transition-none",
@@ -113,7 +112,7 @@ const navUi = {
           variant="ghost"
           icon="i-lucide-bell"
           aria-label="站内信"
-          class="group/bell size-10 rounded-full p-0 transition duration-200 ease-out hover:scale-105 hover:bg-[#c084fc]/15 hover:text-primary hover:shadow-[0_6px_18px_-10px_rgba(192,132,252,0.75)] active:scale-95 dark:hover:text-blue-300 motion-reduce:transition-none"
+          class="group/bell size-10 rounded-full p-0 transition duration-200 ease-out hover:scale-105 hover:text-primary active:scale-95 dark:hover:text-blue-300 motion-reduce:transition-none"
           :ui="{
             leadingIcon:
               'size-5 transition-transform duration-200 ease-out group-hover/bell:scale-110 motion-reduce:transition-none',
@@ -128,7 +127,7 @@ const navUi = {
       </div>
       <UDropdownMenu :items="userItems">
         <div
-          class="-m-1 inline-flex cursor-pointer rounded-full p-1 transition duration-200 ease-out hover:scale-[1.04] hover:bg-[#c084fc]/10 hover:shadow-[0_0_0_3px_rgba(192,132,252,0.28),0_8px_20px_-12px_rgba(192,132,252,0.65)] active:scale-95 motion-reduce:transition-none"
+          class="-m-1 inline-flex cursor-pointer rounded-full p-1 transition duration-200 ease-out hover:scale-[1.04] active:scale-95 motion-reduce:transition-none"
         >
           <UAvatar
             v-if="loggedIn && (avatarUrl || user?.name)"
