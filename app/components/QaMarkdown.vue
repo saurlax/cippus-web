@@ -53,7 +53,7 @@ function getTocLinks(links: QaTocLink[] | undefined) {
 
 function getLayoutClass(links: QaTocLink[] | undefined) {
   return getTocLinks(links).length
-    ? "lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10"
+    ? "lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:gap-4"
     : "";
 }
 </script>
@@ -69,7 +69,7 @@ function getLayoutClass(links: QaTocLink[] | undefined) {
     <div class="grid gap-6" :class="getLayoutClass(toc?.links)">
       <aside
         v-if="getTocLinks(toc?.links).length"
-        class="min-w-0 lg:sticky lg:top-24"
+        class="min-w-0 lg:sticky lg:top-24 lg:max-w-60"
       >
         <nav
           aria-label="Q&A 目录"

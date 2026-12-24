@@ -30,10 +30,10 @@ useHead({ title: "Q&A" });
 
 <template>
   <UContainer class="pb-20 sm:pb-28">
-    <div class="mx-auto max-w-6xl">
+    <div class="mx-auto max-w-7xl">
       <UPageHeader
         title="Q&A"
-        description="创新创业实践中心常见问题与解答"
+        description="科创积分申报常见问题与解答"
       >
         <template v-if="updatedAt" #links>
           <span class="inline-flex items-center gap-1.5 text-sm text-muted">
