@@ -328,6 +328,16 @@ onBeforeUnmount(() => {
   <UDashboardPanel>
     <template #header>
       <UDashboardNavbar :title="isNew ? '新建公告' : '编辑公告'">
+        <template #leading>
+          <UButton
+            to="/admin/notices"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-arrow-left"
+          >
+            返回
+          </UButton>
+        </template>
         <template #right>
           <UButton
             v-if="noticeId !== null"
