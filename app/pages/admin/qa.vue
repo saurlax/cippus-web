@@ -17,6 +17,8 @@ const saving = ref(false);
 const uploadingImages = ref(0);
 const editorRef = ref<{ textareaRef?: HTMLTextAreaElement } | null>(null);
 let uploadSequence = 0;
+let activeSave: Promise<boolean> | null = null;
+const pendingImageUploads = new Set<Promise<void>>();
 
 const dirty = computed(
   () => content.value.trim() !== savedContent.value.trim(),
@@ -35,30 +37,71 @@ function formatSavedAt(value: string) {
   return date.toLocaleString("zh-CN", { hour12: false });
 }
 
-async function saveQa() {
-  if (saving.value || uploadingImages.value > 0 || !dirty.value) {
-    return;
-  }
-
+async function saveOnce(silent: boolean): Promise<boolean> {
+  saving.value = true;
+  const submittedContent = content.value;
   try {
-    saving.value = true;
     const saved = await $fetch<QaDocument>("/api/admin/qa", {
       method: "PUT",
-      body: { content: content.value },
+      body: { content: submittedContent },
     });
 
-    content.value = saved.content;
+    if (content.value === submittedContent) {
+      content.value = saved.content;
+    }
     savedContent.value = saved.content;
     updatedAt.value = saved.updatedAt;
-    toast.add({ title: "Q&A 已保存", color: "success" });
+    return true;
   } catch (error: any) {
     toast.add({
-      title: "保存失败",
+      title: silent ? "自动保存失败，已取消离开" : "保存失败",
       description: getErrorMessage(error),
       color: "error",
     });
+    return false;
   } finally {
     saving.value = false;
+    activeSave = null;
+  }
+}
+
+async function persistQa(
+  silent = false,
+): Promise<"saved" | "unchanged" | "failed"> {
+  while (pendingImageUploads.size > 0) {
+    await Promise.allSettled([...pendingImageUploads]);
+  }
+
+  let didSave = false;
+  while (dirty.value) {
+    if (activeSave) {
+      const ok = await activeSave;
+      if (!ok) {
+        return "failed";
+      }
+      didSave = true;
+      continue;
+    }
+
+    activeSave = saveOnce(silent);
+    const ok = await activeSave;
+    if (!ok) {
+      return "failed";
+    }
+    didSave = true;
+  }
+
+  return didSave ? "saved" : "unchanged";
+}
+
+async function saveQa() {
+  if (saving.value || uploadingImages.value > 0) {
+    return;
+  }
+
+  const result = await persistQa();
+  if (result === "saved") {
+    toast.add({ title: "Q&A 已保存", color: "success" });
   }
 }
 
@@ -180,9 +223,22 @@ function handleEditorPaste(event: ClipboardEvent) {
   );
 
   for (const upload of uploads) {
-    void uploadPastedImage(upload.file, upload.marker);
+    const task = uploadPastedImage(upload.file, upload.marker);
+    pendingImageUploads.add(task);
+    void task.finally(() => pendingImageUploads.delete(task));
   }
 }
+
+onBeforeRouteLeave(async () => {
+  const result = await persistQa(true);
+  if (result === "failed") {
+    return false;
+  }
+  if (result === "saved") {
+    toast.add({ title: "已自动保存 Q&A", color: "success" });
+  }
+  return true;
+});
 
 function handleBeforeUnload(event: BeforeUnloadEvent) {
   if (!dirty.value) {
