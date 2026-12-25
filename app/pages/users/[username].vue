@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProfileAchievementSection from "~/components/ProfileAchievementSection.vue";
+
 const route = useRoute();
 const { user: sessionUser, fetch: refreshSession } = useUserSession();
 const toast = useToast();
@@ -370,6 +372,46 @@ function normalizeDateText(value: unknown) {
 
   return "";
 }
+
+const profileAwardItems = computed(() =>
+  visibleAwardsList.value.map((award) => ({
+    id: award.id,
+    title: award.contest?.title || "未知比赛",
+    dateLabel: "获奖时间",
+    date: normalizeDateText(award.date),
+    raw: award,
+  })),
+);
+
+const profilePaperItems = computed(() =>
+  visiblePapersList.value.map((paper) => ({
+    id: paper.id,
+    title: paper.name,
+    dateLabel: "时间",
+    date: normalizeDateText(paper.date),
+    raw: paper,
+  })),
+);
+
+const profilePatentItems = computed(() =>
+  visiblePatentsList.value.map((patent) => ({
+    id: patent.id,
+    title: patent.name,
+    dateLabel: "时间",
+    date: normalizeDateText(patent.date),
+    raw: patent,
+  })),
+);
+
+const profileInnovationItems = computed(() =>
+  visibleInnovationsList.value.map((innovation) => ({
+    id: innovation.id,
+    title: innovation.name,
+    dateLabel: "时间",
+    date: normalizeDateText(innovation.date),
+    raw: innovation,
+  })),
+);
 
 function statusColor(status: string) {
   switch (status) {
@@ -1123,244 +1165,138 @@ async function saveRecordDraft() {
           <MDC v-else :value="user.bio || '尚无简介'" />
         </UPageCard>
 
-        <UPageCard title="奖项">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="award in visibleAwardsList"
-              :key="award.id"
-              :title="award.contest?.title || '未知比赛'"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('award', award)"
+        <ProfileAchievementSection
+          title="奖项"
+          emoji="🏆"
+          icon="i-lucide-trophy"
+          :items="profileAwardItems"
+          empty-title="暂无奖项"
+          @select="openAchievementDetail('award', $event.raw)"
+        >
+          <template #badges="{ item }">
+            <UBadge v-if="item.level">{{ t(`awards.level.${item.level}`) }}</UBadge>
+            <UBadge v-if="item.type">{{ t(`awards.type.${item.type}`) }}</UBadge>
+            <UBadge
+              v-if="(item.evidences || []).length"
+              color="neutral"
+              variant="outline"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    获奖时间：{{ normalizeDateText(award.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge v-if="award.level">{{
-                      t(`awards.level.${award.level}`)
-                    }}</UBadge>
-                    <UBadge v-if="award.type">{{
-                      t(`awards.type.${award.type}`)
-                    }}</UBadge>
-                    <UBadge
-                      v-if="(award.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (award.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (((award as any).members as string[] | undefined) || [])
-                          .length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      v-if="isInnovationSource('award', award.id)"
-                      color="info"
-                      variant="outline"
-                    >
-                      大创成果
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(award.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${award.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
-              </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visibleAwardsList.length"
-            variant="naked"
-            title="暂无奖项"
-          />
-        </UPageCard>
+              附件 {{ (item.evidences || []).length }}
+            </UBadge>
+            <UBadge color="neutral" variant="outline">
+              成员 {{ ((item.members as string[] | undefined) || []).length }}
+            </UBadge>
+            <UBadge
+              v-if="isInnovationSource('award', item.id)"
+              color="info"
+              variant="outline"
+            >
+              大创成果
+            </UBadge>
+            <UBadge :color="statusColor(item.status)" variant="outline">
+              {{ t(`status.${item.status}`) }}
+            </UBadge>
+          </template>
+        </ProfileAchievementSection>
 
-        <UPageCard title="论文">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="paper in visiblePapersList"
-              :key="paper.id"
-              :title="paper.name"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('paper', paper)"
+        <ProfileAchievementSection
+          title="论文"
+          emoji="📄"
+          icon="i-lucide-file-text"
+          :items="profilePaperItems"
+          empty-title="暂无论文"
+          @select="openAchievementDetail('paper', $event.raw)"
+        >
+          <template #badges="{ item }">
+            <UBadge>{{ t(`papers.type.${item.type}`) }}</UBadge>
+            <UBadge
+              v-if="(item.evidences || []).length"
+              color="neutral"
+              variant="outline"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    时间：{{ normalizeDateText(paper.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge>{{ t(`papers.type.${paper.type}`) }}</UBadge>
-                    <UBadge
-                      v-if="(paper.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (paper.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (((paper as any).members as string[] | undefined) || [])
-                          .length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      v-if="isInnovationSource('paper', paper.id)"
-                      color="info"
-                      variant="outline"
-                    >
-                      大创成果
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(paper.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${paper.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
-              </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visiblePapersList.length"
-            variant="naked"
-            title="暂无论文"
-          />
-        </UPageCard>
+              附件 {{ (item.evidences || []).length }}
+            </UBadge>
+            <UBadge color="neutral" variant="outline">
+              成员 {{ ((item.members as string[] | undefined) || []).length }}
+            </UBadge>
+            <UBadge
+              v-if="isInnovationSource('paper', item.id)"
+              color="info"
+              variant="outline"
+            >
+              大创成果
+            </UBadge>
+            <UBadge :color="statusColor(item.status)" variant="outline">
+              {{ t(`status.${item.status}`) }}
+            </UBadge>
+          </template>
+        </ProfileAchievementSection>
 
-        <UPageCard title="专利">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="patent in visiblePatentsList"
-              :key="patent.id"
-              :title="patent.name"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('patent', patent)"
+        <ProfileAchievementSection
+          title="专利"
+          emoji="💡"
+          icon="i-lucide-lightbulb"
+          :items="profilePatentItems"
+          empty-title="暂无专利"
+          @select="openAchievementDetail('patent', $event.raw)"
+        >
+          <template #badges="{ item }">
+            <UBadge>{{ t(`patents.type.${item.type}`) }}</UBadge>
+            <UBadge
+              v-if="(item.evidences || []).length"
+              color="neutral"
+              variant="outline"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    时间：{{ normalizeDateText(patent.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge>{{ t(`patents.type.${patent.type}`) }}</UBadge>
-                    <UBadge
-                      v-if="(patent.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (patent.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (
-                          ((patent as any).members as string[] | undefined) ||
-                          []
-                        ).length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      v-if="isInnovationSource('patent', patent.id)"
-                      color="info"
-                      variant="outline"
-                    >
-                      大创成果
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(patent.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${patent.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
-              </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visiblePatentsList.length"
-            variant="naked"
-            title="暂无专利"
-          />
-        </UPageCard>
+              附件 {{ (item.evidences || []).length }}
+            </UBadge>
+            <UBadge color="neutral" variant="outline">
+              成员 {{ ((item.members as string[] | undefined) || []).length }}
+            </UBadge>
+            <UBadge
+              v-if="isInnovationSource('patent', item.id)"
+              color="info"
+              variant="outline"
+            >
+              大创成果
+            </UBadge>
+            <UBadge :color="statusColor(item.status)" variant="outline">
+              {{ t(`status.${item.status}`) }}
+            </UBadge>
+          </template>
+        </ProfileAchievementSection>
 
-        <UPageCard title="大创">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="innovation in visibleInnovationsList"
-              :key="innovation.id"
-              :title="innovation.name"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('innovation', innovation)"
+        <ProfileAchievementSection
+          title="大创"
+          emoji="🚀"
+          icon="i-lucide-rocket"
+          :items="profileInnovationItems"
+          empty-title="暂无大创"
+          @select="openAchievementDetail('innovation', $event.raw)"
+        >
+          <template #badges="{ item }">
+            <UBadge>{{ t(`innovations.type.${item.type}`) }}</UBadge>
+            <UBadge
+              v-if="item.sourceType && item.sourceId"
+              color="neutral"
+              variant="outline"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    时间：{{ normalizeDateText(innovation.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge>{{
-                      t(`innovations.type.${innovation.type}`)
-                    }}</UBadge>
-                    <UBadge
-                      v-if="
-                        (innovation as any).sourceType &&
-                        (innovation as any).sourceId
-                      "
-                      color="neutral"
-                      variant="outline"
-                    >
-                      {{ getInnovationSourceText((innovation as any).sourceType, (innovation as any).sourceId) }}
-                    </UBadge>
-                    <UBadge
-                      v-if="(innovation.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (innovation.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (
-                          ((innovation as any).members as
-                            | string[]
-                            | undefined) || []
-                        ).length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(innovation.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${innovation.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
-              </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visibleInnovationsList.length"
-            variant="naked"
-            title="暂无大创"
-          />
-        </UPageCard>
+              {{ getInnovationSourceText(item.sourceType, item.sourceId) }}
+            </UBadge>
+            <UBadge
+              v-if="(item.evidences || []).length"
+              color="neutral"
+              variant="outline"
+            >
+              附件 {{ (item.evidences || []).length }}
+            </UBadge>
+            <UBadge color="neutral" variant="outline">
+              成员 {{ ((item.members as string[] | undefined) || []).length }}
+            </UBadge>
+            <UBadge :color="statusColor(item.status)" variant="outline">
+              {{ t(`status.${item.status}`) }}
+            </UBadge>
+          </template>
+        </ProfileAchievementSection>
       </UPageBody>
     </UPage>
 
@@ -1719,4 +1655,3 @@ async function saveRecordDraft() {
     </UModal>
   </UContainer>
 </template>
-
