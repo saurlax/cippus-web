@@ -7,17 +7,27 @@ type ProfileAchievementItem = {
   raw: any;
 };
 
-defineProps<{
-  title: string;
-  emoji: string;
-  icon: string;
-  items: ProfileAchievementItem[];
-  emptyTitle: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    emoji: string;
+    icon: string;
+    items: ProfileAchievementItem[];
+    emptyTitle: string;
+    interactive?: boolean;
+  }>(),
+  { interactive: true },
+);
 
 const emit = defineEmits<{
   select: [item: ProfileAchievementItem];
 }>();
+
+function handleSelect(item: ProfileAchievementItem) {
+  if (props.interactive) {
+    emit("select", item);
+  }
+}
 </script>
 
 <template>
@@ -44,13 +54,19 @@ const emit = defineEmits<{
       v-spotlight
       class="grid gap-3 lg:grid-cols-2"
     >
-      <button
+      <component
         v-for="item in items"
         :key="item.id"
-        type="button"
+        :is="interactive ? 'button' : 'div'"
+        :type="interactive ? 'button' : undefined"
         data-slot="root"
-        class="group relative flex h-full w-full items-center gap-3 overflow-hidden rounded-2xl border border-default bg-default px-4 py-4 text-left transition duration-300 hover:border-primary/20 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-5 sm:px-6 sm:py-5 dark:hover:border-blue-300/25"
-        @click="emit('select', item)"
+        :class="[
+          'group relative flex h-full w-full items-center gap-3 overflow-hidden rounded-2xl border border-default bg-default px-4 py-4 text-left sm:gap-5 sm:px-6 sm:py-5',
+          interactive
+            ? 'cursor-pointer transition duration-300 hover:border-primary/20 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:border-blue-300/25'
+            : '',
+        ]"
+        @click="handleSelect(item)"
       >
         <span
           aria-hidden="true"
@@ -61,7 +77,12 @@ const emit = defineEmits<{
 
         <span class="min-w-0 flex-1">
           <span
-            class="block text-sm font-semibold leading-6 tracking-tight text-highlighted transition-colors group-hover:text-primary sm:text-base dark:group-hover:text-blue-300"
+            :class="[
+              'block text-sm font-semibold leading-6 tracking-tight text-highlighted sm:text-base',
+              interactive
+                ? 'transition-colors group-hover:text-primary dark:group-hover:text-blue-300'
+                : '',
+            ]"
           >
             {{ item.title }}
           </span>
@@ -78,10 +99,11 @@ const emit = defineEmits<{
         </span>
 
         <UIcon
+          v-if="interactive"
           name="i-lucide-arrow-right"
           class="size-4 shrink-0 text-muted/60 transition-colors group-hover:text-primary sm:size-5 dark:group-hover:text-blue-300"
         />
-      </button>
+      </component>
     </div>
 
     <div

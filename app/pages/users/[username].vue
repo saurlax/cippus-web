@@ -11,6 +11,9 @@ const isSelf = computed(() => sessionUser.value?.username === username.value);
 const isAdminReviewView = computed(
   () => Boolean(sessionUser.value?.admin) && route.query.from === "admin",
 );
+const canViewAchievementDetails = computed(
+  () => isSelf.value || isAdminReviewView.value,
+);
 const canEditRecords = computed(
   () =>
     !!sessionUser.value &&
@@ -189,6 +192,10 @@ const detailKind = ref<AchievementDetailKind>("award");
 const detailRecord = ref<any>();
 
 function openAchievementDetail(kind: AchievementDetailKind, record: any) {
+  if (!canViewAchievementDetails.value) {
+    return;
+  }
+
   detailKind.value = kind;
   detailRecord.value = record;
   detailOpen.value = true;
@@ -371,6 +378,18 @@ function normalizeDateText(value: unknown) {
   }
 
   return "";
+}
+
+function getEvidenceCount(record: any) {
+  return typeof record?.evidenceCount === "number"
+    ? record.evidenceCount
+    : (record?.evidences || []).length;
+}
+
+function getMemberCount(record: any) {
+  return typeof record?.memberCount === "number"
+    ? record.memberCount
+    : (record?.members || []).length;
 }
 
 const profileAwardItems = computed(() =>
@@ -1170,6 +1189,7 @@ async function saveRecordDraft() {
           emoji="🏆"
           icon="i-lucide-trophy"
           :items="profileAwardItems"
+          :interactive="canViewAchievementDetails"
           empty-title="暂无奖项"
           @select="openAchievementDetail('award', $event.raw)"
         >
@@ -1177,14 +1197,14 @@ async function saveRecordDraft() {
             <UBadge v-if="item.level">{{ t(`awards.level.${item.level}`) }}</UBadge>
             <UBadge v-if="item.type">{{ t(`awards.type.${item.type}`) }}</UBadge>
             <UBadge
-              v-if="(item.evidences || []).length"
+              v-if="getEvidenceCount(item)"
               color="neutral"
               variant="outline"
             >
-              附件 {{ (item.evidences || []).length }}
+              附件 {{ getEvidenceCount(item) }}
             </UBadge>
             <UBadge color="neutral" variant="outline">
-              成员 {{ ((item.members as string[] | undefined) || []).length }}
+              成员 {{ getMemberCount(item) }}
             </UBadge>
             <UBadge
               v-if="isInnovationSource('award', item.id)"
@@ -1204,20 +1224,21 @@ async function saveRecordDraft() {
           emoji="📄"
           icon="i-lucide-file-text"
           :items="profilePaperItems"
+          :interactive="canViewAchievementDetails"
           empty-title="暂无论文"
           @select="openAchievementDetail('paper', $event.raw)"
         >
           <template #badges="{ item }">
             <UBadge>{{ t(`papers.type.${item.type}`) }}</UBadge>
             <UBadge
-              v-if="(item.evidences || []).length"
+              v-if="getEvidenceCount(item)"
               color="neutral"
               variant="outline"
             >
-              附件 {{ (item.evidences || []).length }}
+              附件 {{ getEvidenceCount(item) }}
             </UBadge>
             <UBadge color="neutral" variant="outline">
-              成员 {{ ((item.members as string[] | undefined) || []).length }}
+              成员 {{ getMemberCount(item) }}
             </UBadge>
             <UBadge
               v-if="isInnovationSource('paper', item.id)"
@@ -1237,20 +1258,21 @@ async function saveRecordDraft() {
           emoji="💡"
           icon="i-lucide-lightbulb"
           :items="profilePatentItems"
+          :interactive="canViewAchievementDetails"
           empty-title="暂无专利"
           @select="openAchievementDetail('patent', $event.raw)"
         >
           <template #badges="{ item }">
             <UBadge>{{ t(`patents.type.${item.type}`) }}</UBadge>
             <UBadge
-              v-if="(item.evidences || []).length"
+              v-if="getEvidenceCount(item)"
               color="neutral"
               variant="outline"
             >
-              附件 {{ (item.evidences || []).length }}
+              附件 {{ getEvidenceCount(item) }}
             </UBadge>
             <UBadge color="neutral" variant="outline">
-              成员 {{ ((item.members as string[] | undefined) || []).length }}
+              成员 {{ getMemberCount(item) }}
             </UBadge>
             <UBadge
               v-if="isInnovationSource('patent', item.id)"
@@ -1270,6 +1292,7 @@ async function saveRecordDraft() {
           emoji="🚀"
           icon="i-lucide-rocket"
           :items="profileInnovationItems"
+          :interactive="canViewAchievementDetails"
           empty-title="暂无大创"
           @select="openAchievementDetail('innovation', $event.raw)"
         >
@@ -1283,14 +1306,14 @@ async function saveRecordDraft() {
               {{ getInnovationSourceText(item.sourceType, item.sourceId) }}
             </UBadge>
             <UBadge
-              v-if="(item.evidences || []).length"
+              v-if="getEvidenceCount(item)"
               color="neutral"
               variant="outline"
             >
-              附件 {{ (item.evidences || []).length }}
+              附件 {{ getEvidenceCount(item) }}
             </UBadge>
             <UBadge color="neutral" variant="outline">
-              成员 {{ ((item.members as string[] | undefined) || []).length }}
+              成员 {{ getMemberCount(item) }}
             </UBadge>
             <UBadge :color="statusColor(item.status)" variant="outline">
               {{ t(`status.${item.status}`) }}

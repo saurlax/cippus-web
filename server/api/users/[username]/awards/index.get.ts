@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { toPublicAchievementSummary } from "~~/server/utils/public-achievements";
 
 async function attachReviewNotifications(userId: number, awards: any[]) {
   const ids = awards.map((item) => item.id);
@@ -65,5 +66,9 @@ export default defineEventHandler(async (event) => {
     },
   });
 
-  return isOwner ? await attachReviewNotifications(user.id, awards) : awards;
+  if (isOwner) {
+    return await attachReviewNotifications(user.id, awards);
+  }
+
+  return session.user?.admin ? awards : awards.map(toPublicAchievementSummary);
 });

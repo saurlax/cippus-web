@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { toPublicAchievementSummary } from "~~/server/utils/public-achievements";
 
 async function attachReviewNotifications(userId: number, records: any[]) {
   const ids = records.map((item) => item.id);
@@ -58,5 +59,11 @@ export default defineEventHandler(async (event) => {
     orderBy: schema.innovations.updatedAt,
   });
 
-  return isOwner ? await attachReviewNotifications(user.id, innovations) : innovations;
+  if (isOwner) {
+    return await attachReviewNotifications(user.id, innovations);
+  }
+
+  return session.user?.admin
+    ? innovations
+    : innovations.map(toPublicAchievementSummary);
 });
