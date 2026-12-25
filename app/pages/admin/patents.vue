@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ValidatedMemberTags from "~/components/ValidatedMemberTags.vue";
+
 const UButton = resolveComponent("UButton");
 
 const { t } = useI18n();
@@ -321,7 +323,7 @@ async function reviewCertificate(status: "approved" | "rejected") {
           <template #label="{ label }">
             {{ label }}<span class="ml-1 text-error">请点击检查是否有重复申请的情况</span>
           </template>
-          <UInputTags v-model="membersTags" class="w-full">
+          <ValidatedMemberTags v-model="membersTags" class="w-full">
             <template #item-text="{ item }">
               <ULink
                 :to="`/users/${encodeURIComponent(String(item))}?from=admin`"
@@ -333,7 +335,7 @@ async function reviewCertificate(status: "approved" | "rejected") {
                 {{ item }}
               </ULink>
             </template>
-          </UInputTags>
+          </ValidatedMemberTags>
         </UFormField>
         <UFormField label="状态" name="status" required>
           <USelect

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 
 const createSchema = z.object({
   name: z.string().trim().min(1),
@@ -31,6 +32,7 @@ export default defineEventHandler(async (event) => {
   });
   const body = createSchema.parse(await readBody(event));
   const members = normalizeMembers(body.members, username);
+  await assertRegisteredMembers(members);
   const [patent] = await db
     .insert(schema.patents)
     .values([

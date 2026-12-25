@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ValidatedMemberTags from "~/components/ValidatedMemberTags.vue";
+
 import ProfileAchievementSection from "~/components/ProfileAchievementSection.vue";
 
 const route = useRoute();
@@ -1493,7 +1495,7 @@ async function saveRecordDraft() {
             name="members"
             description="按顺序输入成员用户名，顺序用于排名系数计算"
           >
-            <UInputTags v-model="awardMembersTags" class="w-full" />
+            <ValidatedMemberTags v-model="awardMembersTags" class="w-full" />
           </UFormField>
           <UFormField label="佐证材料" name="evidences">
             <EvidenceUpload
@@ -1574,7 +1576,7 @@ async function saveRecordDraft() {
             name="members"
             description="按顺序输入成员用户名，顺序用于排名系数计算"
           >
-            <UInputTags v-model="recordMembersTags" class="w-full" />
+            <ValidatedMemberTags v-model="recordMembersTags" class="w-full" />
           </UFormField>
           <UFormField label="佐证材料" name="evidences">
             <EvidenceUpload

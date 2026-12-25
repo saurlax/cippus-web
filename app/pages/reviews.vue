@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ValidatedMemberTags from "~/components/ValidatedMemberTags.vue";
+
 const { user: sessionUser } = useUserSession();
 const toast = useToast();
 const { t } = useI18n();
@@ -853,7 +855,7 @@ function pathForRecordKind(kind: AchievementKind) {
                 />
               </UFormField>
               <UFormField label="成员排序（输入学号后点击回车保存）" name="members">
-                <UInputTags v-model="memberTags" class="w-full" :disabled="viewOnly" />
+                <ValidatedMemberTags v-model="memberTags" class="w-full" :disabled="viewOnly" />
               </UFormField>
             </fieldset>
             <UFormField label="佐证材料" name="evidences">

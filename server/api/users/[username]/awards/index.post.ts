@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 
 const createSchema = z.object({
   contestId: z.coerce.number().int().positive(),
@@ -32,6 +33,7 @@ export default defineEventHandler(async (event) => {
   });
   const body = createSchema.parse(await readBody(event));
   const members = normalizeMembers(body.members, username);
+  await assertRegisteredMembers(members);
   const [award] = await db
     .insert(schema.awards)
     .values([

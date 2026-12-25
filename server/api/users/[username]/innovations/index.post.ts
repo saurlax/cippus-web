@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 import { assertInnovationSourceAvailable } from "~~/server/utils/innovation-sources";
 
 const createSchema = z.object({
@@ -39,6 +40,7 @@ export default defineEventHandler(async (event) => {
     sourceId: body.sourceId,
   });
   const members = normalizeMembers(body.members, username);
+  await assertRegisteredMembers(members);
   const [record] = await db
     .insert(schema.innovations)
     .values([

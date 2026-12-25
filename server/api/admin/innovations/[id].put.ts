@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
 import type { InnovationAchievementType } from "#shared/types/db";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 import { removeAchievementFromApplications } from "~~/server/utils/application-scoring";
 import { assertInnovationSourceAvailable } from "~~/server/utils/innovation-sources";
 import { createAchievementReviewNotification } from "~~/server/utils/notifications";
@@ -21,6 +22,9 @@ const updateSchema = z.object({
 export default defineEventHandler(async (event) => {
   const id = Number(getRouterParam(event, "id"));
   const body = updateSchema.parse(await readBody(event));
+  if (body.members) {
+    await assertRegisteredMembers(body.members);
+  }
   const current = await db.query.innovations.findFirst({
     where: eq(schema.innovations.id, id),
     with: {
