@@ -52,8 +52,10 @@ if (!user.value) {
 }
 
 const openEdit = ref(false);
+const openPassword = ref(false);
 const openDisplay = ref(false);
 const saving = ref(false);
+const savingPassword = ref(false);
 const savingDisplay = ref(false);
 const form = reactive({
   name: "",
@@ -61,7 +63,10 @@ const form = reactive({
   email: "",
   gender: "",
   college: "",
-  password: "",
+});
+const passwordForm = reactive({
+  newPassword: "",
+  confirmPassword: "",
 });
 const displayForm = reactive({
   award: [] as number[],
@@ -571,8 +576,58 @@ function startEdit() {
   form.email = user.value.email || "";
   form.gender = user.value.gender || "male";
   form.college = user.value.college || "";
-  form.password = "";
   openEdit.value = true;
+}
+
+function startPasswordChange() {
+  if (!isSelf.value) {
+    return;
+  }
+
+  passwordForm.newPassword = "";
+  passwordForm.confirmPassword = "";
+  openPassword.value = true;
+}
+
+async function savePassword() {
+  if (savingPassword.value) {
+    return;
+  }
+
+  const newPassword = passwordForm.newPassword.trim();
+  if (!newPassword) {
+    toast.add({ title: "请输入新密码", color: "warning" });
+    return;
+  }
+  if (newPassword !== passwordForm.confirmPassword.trim()) {
+    toast.add({ title: "两次输入的密码不一致", color: "warning" });
+    return;
+  }
+
+  try {
+    savingPassword.value = true;
+    await $fetch("/api/user/password", {
+      method: "PUT",
+      body: { newPassword },
+    });
+    openPassword.value = false;
+    passwordForm.newPassword = "";
+    passwordForm.confirmPassword = "";
+    toast.add({
+      title: "密码已修改",
+      color: "success",
+      icon: "i-lucide-check",
+    });
+  } catch (e: any) {
+    toast.add({
+      title: "修改密码失败",
+      description: e?.data?.message || e?.message,
+      color: "error",
+      icon: "i-lucide-circle-alert",
+    });
+  } finally {
+    savingPassword.value = false;
+  }
 }
 
 function syncDisplayForm() {
@@ -686,7 +741,6 @@ async function saveProfile() {
         email: form.email,
         gender: form.gender,
         college: form.college,
-        password: form.password,
       },
     });
 
@@ -1178,12 +1232,23 @@ async function saveRecordDraft() {
     <UPage>
       <UPageBody>
         <UPageCard title="个人简介">
-          <UEmpty
-            v-if="!isSelf && !user.bio"
-            variant="naked"
-            title="暂无简介"
-          />
-          <MDC v-else :value="user.bio || '尚无简介'" />
+          <div class="flex flex-col items-start gap-4">
+            <div class="w-full">
+              <UEmpty
+                v-if="!isSelf && !user.bio"
+                variant="naked"
+                title="暂无简介"
+              />
+              <MDC v-else :value="user.bio || '尚无简介'" />
+            </div>
+            <UButton
+              v-if="isSelf"
+              variant="outline"
+              icon="i-lucide-key-round"
+              label="修改密码"
+              @click="startPasswordChange"
+            />
+          </div>
         </UPageCard>
 
         <ProfileAchievementSection
@@ -1352,13 +1417,6 @@ async function saveRecordDraft() {
           <UFormField label="学院" name="college">
             <UInput v-model="form.college" class="w-full" />
           </UFormField>
-          <UFormField
-            label="新密码"
-            name="password"
-            description="留空表示保持当前密码"
-          >
-            <UInput v-model="form.password" class="w-full" type="password" />
-          </UFormField>
         </UForm>
       </template>
 
@@ -1371,6 +1429,45 @@ async function saveRecordDraft() {
             @click="() => { openEdit = false }"
           />
           <UButton :loading="saving" label="保存" @click="saveProfile" />
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="openPassword" title="修改密码">
+      <template #body>
+        <UForm class="space-y-4" @submit.prevent="savePassword">
+          <UFormField label="新密码" name="newPassword" required>
+            <UInput
+              v-model="passwordForm.newPassword"
+              class="w-full"
+              type="password"
+              autocomplete="new-password"
+            />
+          </UFormField>
+          <UFormField label="确认新密码" name="confirmPassword" required>
+            <UInput
+              v-model="passwordForm.confirmPassword"
+              class="w-full"
+              type="password"
+              autocomplete="new-password"
+            />
+          </UFormField>
+        </UForm>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="取消"
+            @click="() => { openPassword = false }"
+          />
+          <UButton
+            :loading="savingPassword"
+            label="确认修改"
+            @click="savePassword"
+          />
         </div>
       </template>
     </UModal>
