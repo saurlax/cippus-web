@@ -308,6 +308,39 @@ onBeforeRouteLeave(async () => {
   return true;
 });
 
+function saveNoticeOnPageHide() {
+  if (
+    !dirty.value ||
+    validateNotice() ||
+    uploadingImages.value > 0 ||
+    pendingImageUploads.size > 0
+  ) {
+    return;
+  }
+
+  // 新建公告的普通保存请求尚未返回时不再重复 POST，避免创建两条公告。
+  if (noticeId.value === null && (saving.value || activeSave)) {
+    return;
+  }
+
+  const target =
+    noticeId.value === null
+      ? "/api/admin/notices"
+      : `/api/admin/notices/${noticeId.value}`;
+
+  void fetch(target, {
+    method: noticeId.value === null ? "POST" : "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: title.value.trim(),
+      category: category.value.trim() || null,
+      content: content.value,
+    }),
+    credentials: "same-origin",
+    keepalive: true,
+  }).catch(() => {});
+}
+
 function handleBeforeUnload(event: BeforeUnloadEvent) {
   if (!dirty.value && pendingImageUploads.size === 0) {
     return;
@@ -319,10 +352,12 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 
 onMounted(() => {
   window.addEventListener("beforeunload", handleBeforeUnload);
+  window.addEventListener("pagehide", saveNoticeOnPageHide);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", handleBeforeUnload);
+  window.removeEventListener("pagehide", saveNoticeOnPageHide);
 });
 </script>
 
