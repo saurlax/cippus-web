@@ -39,13 +39,17 @@ const emit = defineEmits<{
       </span>
     </div>
 
-    <div v-if="items.length" v-spotlight class="space-y-3">
+    <div
+      v-if="items.length"
+      v-spotlight
+      class="grid gap-3 lg:grid-cols-2"
+    >
       <button
         v-for="item in items"
         :key="item.id"
         type="button"
         data-slot="root"
-        class="group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-default bg-default px-4 py-4 text-left transition duration-300 hover:border-primary/20 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-5 sm:px-6 sm:py-5 dark:hover:border-blue-300/25"
+        class="group relative flex h-full w-full items-center gap-3 overflow-hidden rounded-2xl border border-default bg-default px-4 py-4 text-left transition duration-300 hover:border-primary/20 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-5 sm:px-6 sm:py-5 dark:hover:border-blue-300/25"
         @click="emit('select', item)"
       >
         <span
