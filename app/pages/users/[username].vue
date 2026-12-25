@@ -1232,23 +1232,12 @@ async function saveRecordDraft() {
     <UPage>
       <UPageBody>
         <UPageCard title="个人简介">
-          <div class="flex flex-col items-start gap-4">
-            <div class="w-full">
-              <UEmpty
-                v-if="!isSelf && !user.bio"
-                variant="naked"
-                title="暂无简介"
-              />
-              <MDC v-else :value="user.bio || '尚无简介'" />
-            </div>
-            <UButton
-              v-if="isSelf"
-              variant="outline"
-              icon="i-lucide-key-round"
-              label="修改密码"
-              @click="startPasswordChange"
-            />
-          </div>
+          <UEmpty
+            v-if="!isSelf && !user.bio"
+            variant="naked"
+            title="暂无简介"
+          />
+          <MDC v-else :value="user.bio || '尚无简介'" />
         </UPageCard>
 
         <ProfileAchievementSection
@@ -1421,14 +1410,23 @@ async function saveRecordDraft() {
       </template>
 
       <template #footer>
-        <div class="flex w-full justify-end gap-2">
+        <div class="flex w-full items-center justify-between gap-2">
           <UButton
             color="neutral"
-            variant="ghost"
-            label="取消"
-            @click="() => { openEdit = false }"
+            variant="outline"
+            icon="i-lucide-key-round"
+            label="修改密码"
+            @click="openEdit = false; startPasswordChange()"
           />
-          <UButton :loading="saving" label="保存" @click="saveProfile" />
+          <div class="flex items-center gap-2">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              label="取消"
+              @click="() => { openEdit = false }"
+            />
+            <UButton :loading="saving" label="保存" @click="saveProfile" />
+          </div>
         </div>
       </template>
     </UModal>
