@@ -50,7 +50,8 @@ export default defineEventHandler(async (event) => {
     .where(eq(schema.awards.id, id))
     .returning();
 
-  if (body.status === "rejected" && current.status === "approved") {
+  // 申报只接受已通过成果；从已通过退回任何其他状态时都要同步撤回申报条目。
+  if (current.status === "approved" && body.status && body.status !== "approved") {
     await removeAchievementFromApplications("award", id);
   }
 

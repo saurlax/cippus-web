@@ -6,6 +6,7 @@ const route = useRoute();
 const toast = useToast();
 const { t } = useI18n();
 const { loggedIn } = useUserSession();
+const requestHeaders = useRequestHeaders(["cookie"]);
 const UButton = resolveComponent("UButton");
 const ULinkComponent = resolveComponent("ULink");
 
@@ -29,7 +30,9 @@ const {
       return Promise.resolve({ applications: [] });
     }
 
-    return $fetch<any>(applicationsApiPath.value);
+    return $fetch<any>(applicationsApiPath.value, {
+      headers: import.meta.server ? requestHeaders : undefined,
+    });
   },
   {
     watch: [loggedIn, activityId],
@@ -158,6 +161,15 @@ const ownApplication = computed(() =>
   applications.value.find((item: any) => item.isCurrentUser),
 );
 const hasOwnApplication = computed(() => !!ownApplication.value);
+const activityEnded = computed(() => {
+  const endDate = activity.value?.endDate;
+  if (!endDate) {
+    return false;
+  }
+
+  const time = new Date(endDate).getTime();
+  return Number.isFinite(time) && time < Date.now();
+});
 const contestNameMap = computed(() => {
   const map = new Map<string, string>();
   for (const contest of contests.value || []) {
@@ -625,11 +637,11 @@ watch(selectedAchievementType, () => {
         <UButton
           v-if="loggedIn"
           icon="i-lucide-plus"
-          :disabled="hasOwnApplication"
+          :disabled="hasOwnApplication || activityEnded"
           :loading="creatingApplication"
           @click="createApplication"
         >
-          新建申请
+          {{ activityEnded ? "申报已结束" : "新建申请" }}
         </UButton>
         <UButton
           v-else
@@ -650,6 +662,14 @@ watch(selectedAchievementType, () => {
         color="warning"
         title="需要登录才能查看申请榜单与条目详情"
         description="登录后可查看申请列表、创建申请并管理自己的条目。"
+      />
+      <UAlert
+        v-if="loggedIn && activityEnded"
+        icon="i-lucide-clock"
+        color="neutral"
+        variant="subtle"
+        title="申报已结束"
+        description="当前不能再新增或删除申报条目。"
       />
 
       <div v-if="loggedIn" class="rounded-lg border border-default">
@@ -692,7 +712,7 @@ watch(selectedAchievementType, () => {
             <div class="flex items-center gap-2">
               <span>{{ row.original.user?.name || "-" }}</span>
               <UButton
-                v-if="row.original.rowType === 'application' && row.original.isCurrentUser"
+                v-if="row.original.rowType === 'application' && row.original.isCurrentUser && !activityEnded"
                 icon="i-lucide-plus"
                 size="xs"
                 color="neutral"
@@ -704,7 +724,7 @@ watch(selectedAchievementType, () => {
 
           <template #actions-cell="{ row }">
             <UButton
-              v-if="row.original.rowType === 'application' && row.original.isCurrentUser"
+              v-if="row.original.rowType === 'application' && row.original.isCurrentUser && !activityEnded"
               icon="i-lucide-plus"
               size="xs"
               color="neutral"
@@ -712,7 +732,7 @@ watch(selectedAchievementType, () => {
               @click="openAddItemModal(row.original.id)"
             />
             <UButton
-              v-if="row.original.rowType === 'item' && row.original.canManage"
+              v-if="row.original.rowType === 'item' && row.original.canManage && !activityEnded"
               icon="i-lucide-trash-2"
               size="xs"
               color="error"

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "applications_user_activity_unique" ON "applications" USING btree ("user_id","activity_id");

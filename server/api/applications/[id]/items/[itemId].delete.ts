@@ -23,6 +23,11 @@ export default defineEventHandler(async (event) => {
           username: true,
         },
       },
+      activity: {
+        columns: {
+          endDate: true,
+        },
+      },
     },
   });
 
@@ -34,6 +39,10 @@ export default defineEventHandler(async (event) => {
   const isOwner = session.user.username === application.user.username;
   if (!isAdmin && !isOwner) {
     throw createError({ statusCode: 403, statusMessage: "无权限操作该申请" });
+  }
+
+  if (!isAdmin && application.activity.endDate < new Date()) {
+    throw createError({ statusCode: 400, statusMessage: "申报已结束" });
   }
 
   const [deleted] = await db

@@ -395,7 +395,12 @@ export const applications = pgTable("applications", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-});
+}, (table) => ({
+  userActivityUnique: uniqueIndex("applications_user_activity_unique").on(
+    table.userId,
+    table.activityId,
+  ),
+}));
 
 export const applicationItems = pgTable(
   "application_items",
