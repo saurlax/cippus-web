@@ -31,8 +31,6 @@ async function markAsRead(id: number) {
         <UPageCard
           v-for="notification in notifications"
           :key="notification.id"
-          :title="notification.title"
-          :description="notification.content"
           :variant="notification.readAt ? 'subtle' : 'outline'"
         >
           <template #header>
@@ -53,7 +51,11 @@ async function markAsRead(id: number) {
             </div>
           </template>
 
-          <p>{{ notification.content }}</p>
+          <template #body>
+            <p class="whitespace-pre-line leading-6 text-default">
+              {{ notification.content }}
+            </p>
+          </template>
 
           <template v-if="!notification.readAt || getResourceLink(notification)" #footer>
             <UButton
