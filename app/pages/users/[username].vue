@@ -399,11 +399,37 @@ function getMemberCount(record: any) {
     : (record?.members || []).length;
 }
 
+type ProfileAchievementBreakdown = {
+  label: string;
+  count: number;
+};
+
+function countProfileBreakdown(
+  values: Array<string | null | undefined>,
+  order: readonly string[],
+  labelFor: (value: string) => string,
+): ProfileAchievementBreakdown[] {
+  const counts = new Map<string, number>();
+  for (const value of values) {
+    if (value) {
+      counts.set(value, (counts.get(value) || 0) + 1);
+    }
+  }
+
+  const orderedValues = [
+    ...order.filter((value) => counts.has(value)),
+    ...Array.from(counts.keys()).filter((value) => !order.includes(value)),
+  ];
+  return orderedValues.map((value) => ({
+    label: labelFor(value),
+    count: counts.get(value)!,
+  }));
+}
+
 const profileAwardItems = computed(() =>
   visibleAwardsList.value.map((award) => ({
     id: award.id,
     title: award.contest?.title || "未知比赛",
-    dateLabel: "获奖时间",
     date: normalizeDateText(award.date),
     raw: award,
   })),
@@ -413,7 +439,6 @@ const profilePaperItems = computed(() =>
   visiblePapersList.value.map((paper) => ({
     id: paper.id,
     title: paper.name,
-    dateLabel: "时间",
     date: normalizeDateText(paper.date),
     raw: paper,
   })),
@@ -423,7 +448,6 @@ const profilePatentItems = computed(() =>
   visiblePatentsList.value.map((patent) => ({
     id: patent.id,
     title: patent.name,
-    dateLabel: "时间",
     date: normalizeDateText(patent.date),
     raw: patent,
   })),
@@ -433,26 +457,42 @@ const profileInnovationItems = computed(() =>
   visibleInnovationsList.value.map((innovation) => ({
     id: innovation.id,
     title: innovation.name,
-    dateLabel: "时间",
     date: normalizeDateText(innovation.date),
     raw: innovation,
   })),
 );
 
-function statusColor(status: string) {
-  switch (status) {
-    case "pending":
-      return "warning";
-    case "draft":
-      return "neutral";
-    case "approved":
-      return "success";
-    case "rejected":
-      return "error";
-    default:
-      return "neutral";
-  }
-}
+const profileAwardBreakdown = computed(() =>
+  countProfileBreakdown(
+    visibleAwardsList.value.map((award) => award.level),
+    awardLevelValues,
+    (value) => t(`awards.level.${value}`),
+  ),
+);
+
+const profilePaperBreakdown = computed(() =>
+  countProfileBreakdown(
+    visiblePapersList.value.map((paper) => paper.type),
+    paperTypeValues,
+    (value) => t(`papers.type.${value}`),
+  ),
+);
+
+const profilePatentBreakdown = computed(() =>
+  countProfileBreakdown(
+    visiblePatentsList.value.map((patent) => patent.type),
+    patentTypeValues,
+    (value) => t(`patents.type.${value}`),
+  ),
+);
+
+const profileInnovationBreakdown = computed(() =>
+  countProfileBreakdown(
+    visibleInnovationsList.value.map((innovation) => innovation.type),
+    innovationTypeValues,
+    (value) => t(`innovations.type.${value}`),
+  ),
+);
 
 async function uploadEvidences(files: File[]) {
   if (!files.length) {
@@ -1240,142 +1280,117 @@ async function saveRecordDraft() {
           <MDC v-else :value="user.bio || '尚无简介'" />
         </UPageCard>
 
-        <ProfileAchievementSection
-          title="奖项"
-          emoji="🏆"
-          icon="i-lucide-trophy"
-          :items="profileAwardItems"
-          :interactive="canViewAchievementDetails"
-          empty-title="暂无奖项"
-          @select="openAchievementDetail('award', $event.raw)"
-        >
-          <template #badges="{ item }">
-            <UBadge v-if="item.level">{{ t(`awards.level.${item.level}`) }}</UBadge>
-            <UBadge v-if="item.type">{{ t(`awards.type.${item.type}`) }}</UBadge>
-            <UBadge
-              v-if="getEvidenceCount(item)"
-              color="neutral"
-              variant="outline"
-            >
-              附件 {{ getEvidenceCount(item) }}
-            </UBadge>
-            <UBadge color="neutral" variant="outline">
-              成员 {{ getMemberCount(item) }}
-            </UBadge>
-            <UBadge
-              v-if="isInnovationSource('award', item.id)"
-              color="info"
-              variant="outline"
-            >
-              大创成果
-            </UBadge>
-            <UBadge :color="statusColor(item.status)" variant="outline">
-              {{ t(`status.${item.status}`) }}
-            </UBadge>
-          </template>
-        </ProfileAchievementSection>
+        <section class="space-y-4">
+          <h2
+            class="text-2xl font-medium tracking-tight text-highlighted sm:text-3xl"
+          >
+            成果成就
+          </h2>
 
-        <ProfileAchievementSection
-          title="论文"
-          emoji="📄"
-          icon="i-lucide-file-text"
-          :items="profilePaperItems"
-          :interactive="canViewAchievementDetails"
-          empty-title="暂无论文"
-          @select="openAchievementDetail('paper', $event.raw)"
-        >
-          <template #badges="{ item }">
-            <UBadge>{{ t(`papers.type.${item.type}`) }}</UBadge>
-            <UBadge
-              v-if="getEvidenceCount(item)"
-              color="neutral"
-              variant="outline"
+          <div class="grid gap-4 sm:gap-5 lg:grid-cols-2">
+            <ProfileAchievementSection
+              title="奖项"
+              icon="i-lucide-trophy"
+              :items="profileAwardItems"
+              breakdown-label="获奖级别"
+              :breakdown="profileAwardBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无奖项"
+              @select="openAchievementDetail('award', $event.raw)"
             >
-              附件 {{ getEvidenceCount(item) }}
-            </UBadge>
-            <UBadge color="neutral" variant="outline">
-              成员 {{ getMemberCount(item) }}
-            </UBadge>
-            <UBadge
-              v-if="isInnovationSource('paper', item.id)"
-              color="info"
-              variant="outline"
-            >
-              大创成果
-            </UBadge>
-            <UBadge :color="statusColor(item.status)" variant="outline">
-              {{ t(`status.${item.status}`) }}
-            </UBadge>
-          </template>
-        </ProfileAchievementSection>
+              <template #meta="{ item }">
+                <span v-if="item.level">
+                  {{ t(`awards.level.${item.level}`) }}
+                </span>
+                <span v-if="item.type">
+                  {{ t(`awards.type.${item.type}`) }}
+                </span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+                <span
+                  v-if="isInnovationSource('award', item.id)"
+                  class="font-medium text-primary dark:text-blue-300"
+                >
+                  大创成果
+                </span>
+              </template>
+            </ProfileAchievementSection>
 
-        <ProfileAchievementSection
-          title="专利"
-          emoji="💡"
-          icon="i-lucide-lightbulb"
-          :items="profilePatentItems"
-          :interactive="canViewAchievementDetails"
-          empty-title="暂无专利"
-          @select="openAchievementDetail('patent', $event.raw)"
-        >
-          <template #badges="{ item }">
-            <UBadge>{{ t(`patents.type.${item.type}`) }}</UBadge>
-            <UBadge
-              v-if="getEvidenceCount(item)"
-              color="neutral"
-              variant="outline"
+            <ProfileAchievementSection
+              title="论文"
+              icon="i-lucide-file-text"
+              :items="profilePaperItems"
+              breakdown-label="论文类型"
+              :breakdown="profilePaperBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无论文"
+              @select="openAchievementDetail('paper', $event.raw)"
             >
-              附件 {{ getEvidenceCount(item) }}
-            </UBadge>
-            <UBadge color="neutral" variant="outline">
-              成员 {{ getMemberCount(item) }}
-            </UBadge>
-            <UBadge
-              v-if="isInnovationSource('patent', item.id)"
-              color="info"
-              variant="outline"
-            >
-              大创成果
-            </UBadge>
-            <UBadge :color="statusColor(item.status)" variant="outline">
-              {{ t(`status.${item.status}`) }}
-            </UBadge>
-          </template>
-        </ProfileAchievementSection>
+              <template #meta="{ item }">
+                <span>{{ t(`papers.type.${item.type}`) }}</span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+                <span
+                  v-if="isInnovationSource('paper', item.id)"
+                  class="font-medium text-primary dark:text-blue-300"
+                >
+                  大创成果
+                </span>
+              </template>
+            </ProfileAchievementSection>
 
-        <ProfileAchievementSection
-          title="大创"
-          emoji="🚀"
-          icon="i-lucide-rocket"
-          :items="profileInnovationItems"
-          :interactive="canViewAchievementDetails"
-          empty-title="暂无大创"
-          @select="openAchievementDetail('innovation', $event.raw)"
-        >
-          <template #badges="{ item }">
-            <UBadge>{{ t(`innovations.type.${item.type}`) }}</UBadge>
-            <UBadge
-              v-if="item.sourceType && item.sourceId"
-              color="neutral"
-              variant="outline"
+            <ProfileAchievementSection
+              title="专利"
+              icon="i-lucide-lightbulb"
+              :items="profilePatentItems"
+              breakdown-label="专利类型"
+              :breakdown="profilePatentBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无专利"
+              @select="openAchievementDetail('patent', $event.raw)"
             >
-              {{ getInnovationSourceText(item.sourceType, item.sourceId) }}
-            </UBadge>
-            <UBadge
-              v-if="getEvidenceCount(item)"
-              color="neutral"
-              variant="outline"
+              <template #meta="{ item }">
+                <span>{{ t(`patents.type.${item.type}`) }}</span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+                <span
+                  v-if="isInnovationSource('patent', item.id)"
+                  class="font-medium text-primary dark:text-blue-300"
+                >
+                  大创成果
+                </span>
+              </template>
+            </ProfileAchievementSection>
+
+            <ProfileAchievementSection
+              title="大创"
+              icon="i-lucide-rocket"
+              :items="profileInnovationItems"
+              breakdown-label="大创等级"
+              :breakdown="profileInnovationBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无大创"
+              @select="openAchievementDetail('innovation', $event.raw)"
             >
-              附件 {{ getEvidenceCount(item) }}
-            </UBadge>
-            <UBadge color="neutral" variant="outline">
-              成员 {{ getMemberCount(item) }}
-            </UBadge>
-            <UBadge :color="statusColor(item.status)" variant="outline">
-              {{ t(`status.${item.status}`) }}
-            </UBadge>
-          </template>
-        </ProfileAchievementSection>
+              <template #meta="{ item }">
+                <span>{{ t(`innovations.type.${item.type}`) }}</span>
+                <span v-if="item.sourceType && item.sourceId">
+                  {{ getInnovationSourceText(item.sourceType, item.sourceId) }}
+                </span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+              </template>
+            </ProfileAchievementSection>
+          </div>
+        </section>
       </UPageBody>
     </UPage>
 
