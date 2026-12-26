@@ -610,20 +610,31 @@ function applicationAchievementKey(type: string, id: number) {
   return `${type}:${id}`;
 }
 
-async function getApplicationClaimContext(username: string) {
+async function getApplicationClaimContext(
+  username: string,
+  excludeActivityId?: number,
+) {
   const applicant = await db.query.users.findFirst({
     where: eq(schema.users.username, username),
     columns: { id: true },
   });
+  const appliedAchievementKeys = new Set<string>();
+  const appliedAchievementKeysOutsideActivity = new Set<string>();
   const appliedBaseKeys = new Set<string>();
   const appliedInnovationSourceKeys = new Set<string>();
 
   if (!applicant) {
-    return { appliedBaseKeys, appliedInnovationSourceKeys };
+    return {
+      appliedAchievementKeys,
+      appliedAchievementKeysOutsideActivity,
+      appliedBaseKeys,
+      appliedInnovationSourceKeys,
+    };
   }
 
   const appliedItems = await db
     .select({
+      activityId: schema.applications.activityId,
       achievementType: schema.applicationItems.achievementType,
       achievementId: schema.applicationItems.achievementId,
     })
@@ -636,12 +647,22 @@ async function getApplicationClaimContext(username: string) {
 
   const appliedInnovationIds = new Set<number>();
   for (const item of appliedItems) {
+    const key = applicationAchievementKey(
+      item.achievementType,
+      item.achievementId,
+    );
+    appliedAchievementKeys.add(key);
+    if (
+      excludeActivityId !== undefined &&
+      item.activityId !== excludeActivityId
+    ) {
+      appliedAchievementKeysOutsideActivity.add(key);
+    }
+
     if (item.achievementType === "innovation") {
       appliedInnovationIds.add(item.achievementId);
     } else {
-      appliedBaseKeys.add(
-        applicationAchievementKey(item.achievementType, item.achievementId),
-      );
+      appliedBaseKeys.add(key);
     }
   }
 
@@ -660,7 +681,12 @@ async function getApplicationClaimContext(username: string) {
     }
   }
 
-  return { appliedBaseKeys, appliedInnovationSourceKeys };
+  return {
+    appliedAchievementKeys,
+    appliedAchievementKeysOutsideActivity,
+    appliedBaseKeys,
+    appliedInnovationSourceKeys,
+  };
 }
 
 export async function getAppliedAchievementConflict(input: {
@@ -669,6 +695,14 @@ export async function getAppliedAchievementConflict(input: {
   achievementId: number;
 }) {
   const claims = await getApplicationClaimContext(input.username);
+
+  if (
+    claims.appliedAchievementKeys.has(
+      applicationAchievementKey(input.achievementType, input.achievementId),
+    )
+  ) {
+    return "该成果已申报过，不能重复申报";
+  }
 
   if (input.achievementType === "innovation") {
     const innovation = await db.query.innovations.findFirst({
@@ -703,7 +737,7 @@ export async function listEligibleAchievements(activityId: number, username: str
   const startDate = activity.startDate;
   const endDate = activity.endDate;
 
-  const claims = await getApplicationClaimContext(username);
+  const claims = await getApplicationClaimContext(username, activityId);
 
   const [awards, papers, patents, innovations] = await Promise.all([
     db.query.awards.findMany({
@@ -747,28 +781,41 @@ export async function listEligibleAchievements(activityId: number, username: str
     activity,
     awards: awards.filter(
       (item) =>
+        !claims.appliedAchievementKeysOutsideActivity.has(
+          applicationAchievementKey("award", item.id),
+        ) &&
         !claims.appliedInnovationSourceKeys.has(
           innovationSourceKey("award", item.id),
         ),
     ),
     papers: papers.filter(
       (item) =>
+        !claims.appliedAchievementKeysOutsideActivity.has(
+          applicationAchievementKey("paper", item.id),
+        ) &&
         !claims.appliedInnovationSourceKeys.has(
           innovationSourceKey("paper", item.id),
         ),
     ),
     patents: patents.filter(
       (item) =>
+        !claims.appliedAchievementKeysOutsideActivity.has(
+          applicationAchievementKey("patent", item.id),
+        ) &&
         !claims.appliedInnovationSourceKeys.has(
           innovationSourceKey("patent", item.id),
         ),
     ),
     innovations: innovations.filter(
       (item) =>
-        !item.sourceType ||
-        !item.sourceId ||
-        !claims.appliedBaseKeys.has(
-          innovationSourceKey(item.sourceType, item.sourceId),
+        !claims.appliedAchievementKeysOutsideActivity.has(
+          applicationAchievementKey("innovation", item.id),
+        ) &&
+        (!item.sourceType ||
+          !item.sourceId ||
+          !claims.appliedBaseKeys.has(
+            innovationSourceKey(item.sourceType, item.sourceId),
+          )
         ),
     ),
   };
