@@ -286,6 +286,15 @@ function reviewTimeline(item: any) {
   );
 }
 
+const rejectionReasonText = computed(() => {
+  const record = selectedRecord.value;
+  if (!record || record.status !== "rejected") {
+    return "";
+  }
+
+  return reviewTimeline(record)[0]?.reason?.trim() || "未记录拒绝理由";
+});
+
 function resetForm() {
   selectedRecord.value = undefined;
   viewOnly.value = false;
@@ -781,6 +790,14 @@ function pathForRecordKind(kind: AchievementKind) {
       >
         <template #body>
           <UForm class="space-y-4" @submit.prevent="onFormSubmit">
+            <UAlert
+              v-if="viewOnly && rejectionReasonText"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              title="拒绝理由"
+              :description="rejectionReasonText"
+            />
             <UFormField v-if="!selectedRecord" label="成果类型" name="achievementType" required>
               <USelect
                 v-model="formKind"
