@@ -1284,7 +1284,7 @@ async function saveRecordDraft() {
           <h2
             class="text-2xl font-medium tracking-tight text-highlighted sm:text-3xl"
           >
-            成果成就
+            荣誉面板
           </h2>
 
           <div class="grid gap-4 sm:gap-5 lg:grid-cols-2">
