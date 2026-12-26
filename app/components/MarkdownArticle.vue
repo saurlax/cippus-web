@@ -16,8 +16,9 @@ const props = withDefaults(
   defineProps<{
     content: string;
     showToc?: boolean;
+    tocLabel?: string;
   }>(),
-  { showToc: true },
+  { showToc: true, tocLabel: "Q&A 目录" },
 );
 
 // 只渲染 Markdown 语法，不执行内容中的原始 HTML。
@@ -74,7 +75,7 @@ function getLayoutClass(links: MarkdownTocLink[] | undefined) {
         class="min-w-0 lg:sticky lg:top-24 lg:max-w-60"
       >
         <nav
-          aria-label="Q&A 目录"
+          :aria-label="tocLabel"
           class="rounded-2xl border border-default bg-elevated/30 p-3 lg:border-0 lg:bg-transparent lg:p-0"
         >
           <p

@@ -74,6 +74,16 @@ const items: NavigationMenuItem[] = [
     to: "/admin/users",
     value: "users",
   },
+  {
+    label: "管理员管理",
+    type: "label",
+  },
+  {
+    label: "管理员使用手册",
+    icon: "i-lucide-book-open-text",
+    to: "/admin/manual",
+    value: "manual",
+  },
 ];
 </script>
 

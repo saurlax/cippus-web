@@ -38,7 +38,7 @@ function hasImageSignature(bytes: Uint8Array, type: string) {
 
 export async function storeMarkdownImage(
   file: File,
-  directory: "qa" | "notices",
+  directory: "qa" | "notices" | "manual",
 ) {
   const extension = IMAGE_TYPES[file.type];
   if (!extension) {
