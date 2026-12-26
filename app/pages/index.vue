@@ -87,7 +87,8 @@ onBeforeUnmount(() => {
       :description="appConfig.description"
       orientation="horizontal"
     >
-      <img src="/logo.svg" alt="logo" class="dark:brightness-0 dark:invert" />
+      <img src="/logo.svg" alt="logo" class="dark:hidden" />
+      <img src="/logo-dark.svg" alt="logo" class="hidden dark:block" />
 
       <template #links>
         <UFieldGroup class="w-full max-w-2xl">

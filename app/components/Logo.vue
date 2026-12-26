@@ -1,3 +1,4 @@
 <template>
-  <img src="/logo.svg" alt="logo" class="h-8 dark:brightness-0 dark:invert" />
+  <img src="/logo.svg" alt="logo" class="h-8 dark:hidden" />
+  <img src="/logo-dark.svg" alt="logo" class="hidden h-8 dark:block" />
 </template>
