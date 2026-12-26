@@ -53,7 +53,7 @@ function getDateParts(value: string | Date) {
       :key="item.id"
       :to="item.to"
       data-slot="root"
-      class="group relative block overflow-hidden rounded-2xl border border-default bg-default px-4 py-5 transition duration-300 hover:border-primary/20 hover:shadow-md sm:px-8 sm:py-7 dark:hover:border-blue-300/25"
+      class="group relative block overflow-hidden rounded-2xl border border-default bg-default px-4 py-5 transition duration-300 hover:border-primary/20 hover:shadow-md sm:px-8 sm:py-7"
     >
       <div
         class="relative grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[5rem_1.5rem_minmax(0,1fr)_auto] sm:gap-x-5"
@@ -63,12 +63,12 @@ function getDateParts(value: string | Date) {
           class="flex flex-col items-center tabular-nums"
         >
           <span
-            class="text-4xl font-light leading-none tracking-tight text-primary sm:text-5xl dark:text-blue-300"
+            class="text-4xl font-light leading-none tracking-tight text-primary sm:text-5xl"
           >
             {{ getDateParts(item.date).day }}
           </span>
           <span
-            class="mt-2 text-[11px] font-medium leading-none tracking-wide text-primary/65 sm:text-xs dark:text-blue-200/70"
+            class="mt-2 text-[11px] font-medium leading-none tracking-wide text-primary/65 sm:text-xs"
           >
             {{ getDateParts(item.date).yearMonth }}
           </span>
@@ -83,7 +83,7 @@ function getDateParts(value: string | Date) {
 
         <div class="min-w-0">
           <h2
-            class="text-base font-medium leading-7 tracking-tight text-highlighted transition-colors group-hover:text-primary sm:text-lg dark:group-hover:text-blue-300"
+            class="text-base font-medium leading-7 tracking-tight text-highlighted transition-colors group-hover:text-primary sm:text-lg"
           >
             {{ item.title }}
           </h2>
@@ -97,7 +97,7 @@ function getDateParts(value: string | Date) {
 
         <UIcon
           name="i-lucide-arrow-right"
-          class="size-4 shrink-0 text-muted/60 transition duration-200 group-hover:translate-x-1 group-hover:text-primary sm:size-5 dark:group-hover:text-blue-300"
+          class="size-4 shrink-0 text-muted/60 transition duration-200 group-hover:translate-x-1 group-hover:text-primary sm:size-5"
         />
       </div>
     </NuxtLink>

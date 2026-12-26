@@ -361,11 +361,11 @@ const genderIcon = computed(() => {
   const value = (user.value?.gender || "").toLowerCase();
 
   if (value === "male") {
-    return { name: "i-lucide-mars", class: "text-sky-500" };
+    return { name: "i-lucide-mars", class: "text-sky-500 dark:text-white" };
   }
 
   if (value === "female") {
-    return { name: "i-lucide-venus", class: "text-pink-500" };
+    return { name: "i-lucide-venus", class: "text-pink-500 dark:text-white" };
   }
 
   return { name: "i-lucide-venus-and-mars", class: "text-muted" };
@@ -1311,7 +1311,7 @@ async function saveRecordDraft() {
                 <span>成员 {{ getMemberCount(item) }}</span>
                 <span
                   v-if="isInnovationSource('award', item.id)"
-                  class="font-medium text-primary dark:text-blue-300"
+                  class="font-medium text-primary"
                 >
                   大创成果
                 </span>
@@ -1336,7 +1336,7 @@ async function saveRecordDraft() {
                 <span>成员 {{ getMemberCount(item) }}</span>
                 <span
                   v-if="isInnovationSource('paper', item.id)"
-                  class="font-medium text-primary dark:text-blue-300"
+                  class="font-medium text-primary"
                 >
                   大创成果
                 </span>
@@ -1361,7 +1361,7 @@ async function saveRecordDraft() {
                 <span>成员 {{ getMemberCount(item) }}</span>
                 <span
                   v-if="isInnovationSource('patent', item.id)"
-                  class="font-medium text-primary dark:text-blue-300"
+                  class="font-medium text-primary"
                 >
                   大创成果
                 </span>

@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
       :description="appConfig.description"
       orientation="horizontal"
     >
-      <img src="/logo.svg" alt="logo" />
+      <img src="/logo.svg" alt="logo" class="dark:brightness-0 dark:invert" />
 
       <template #links>
         <UFieldGroup class="w-full max-w-2xl">
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
             :key="activity.id"
             :to="`/activities/${activity.id}`"
             data-slot="root"
-            class="group relative block overflow-hidden rounded-2xl border border-default bg-default px-6 py-7 transition duration-300 hover:border-primary/20 hover:shadow-md sm:px-8 sm:py-8 dark:hover:border-blue-300/25"
+            class="group relative block overflow-hidden rounded-2xl border border-default bg-default px-6 py-7 transition duration-300 hover:border-primary/20 hover:shadow-md sm:px-8 sm:py-8"
           >
             <div
               class="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between"
@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
 
                 <div class="space-y-1.5">
                   <h3
-                    class="text-xl font-semibold tracking-tight text-highlighted transition-colors group-hover:text-primary sm:text-2xl dark:group-hover:text-blue-300"
+                    class="text-xl font-semibold tracking-tight text-highlighted transition-colors group-hover:text-primary sm:text-2xl"
                   >
                     {{ activity.name }}
                   </h3>
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <span
-                  class="group/button inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90"
+                  class="group/button inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90 dark:text-black"
                 >
                   查看活动
                   <UIcon
@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
                   {{ formatDate(notice.createdAt) }}
                 </time>
                 <span
-                  class="inline-flex items-center gap-1 font-medium text-primary dark:text-blue-300"
+                  class="inline-flex items-center gap-1 font-medium text-primary"
                 >
                   阅读全文
                   <UIcon

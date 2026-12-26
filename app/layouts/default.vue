@@ -81,7 +81,7 @@ const headerUi = {
   title:
     "rounded-xl transition duration-200 ease-out hover:opacity-80 active:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none",
   toggle:
-    "rounded-full transition duration-200 ease-out hover:bg-[#c084fc]/15 hover:text-primary active:bg-[#c084fc]/20 active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 dark:active:text-blue-300 motion-reduce:transition-none",
+    "rounded-full transition duration-200 ease-out hover:bg-[#c084fc]/15 hover:text-primary active:bg-[#c084fc]/20 active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:bg-white/10 dark:active:bg-white/15 motion-reduce:transition-none",
 };
 
 const navUi = {
@@ -91,7 +91,6 @@ const navUi = {
     "hover:text-primary",
     "data-[active]:text-primary",
     "active:opacity-70",
-    "dark:hover:text-blue-300 dark:data-[active]:text-blue-300",
     "motion-reduce:transition-none",
   ].join(" "),
   linkLabel: "transition-colors duration-200",
@@ -112,7 +111,7 @@ const navUi = {
           variant="ghost"
           icon="i-lucide-bell"
           aria-label="站内信"
-          class="inline-flex size-10 items-center justify-center rounded-full p-0 transition duration-200 ease-out hover:bg-transparent hover:text-primary active:bg-transparent active:opacity-70 focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:text-blue-300 motion-reduce:transition-none"
+          class="inline-flex size-10 items-center justify-center rounded-full p-0 transition duration-200 ease-out hover:bg-transparent hover:text-primary active:bg-transparent active:opacity-70 focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
         />
         <span
           v-if="unreadCount > 0"

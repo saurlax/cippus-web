@@ -30,10 +30,10 @@ const emit = defineEmits<{
 
 const breakdownColors = [
   "bg-amber-400",
-  "bg-slate-400",
+  "bg-neutral-400",
   "bg-orange-600",
-  "bg-sky-400",
-  "bg-violet-400",
+  "bg-amber-200",
+  "bg-neutral-300",
 ];
 
 const dateRange = computed(() => {
@@ -148,7 +148,7 @@ function handleSelect(item: ProfileAchievementItem) {
                 :class="[
                   'block text-sm font-semibold leading-6 tracking-tight text-highlighted sm:text-[15px]',
                   interactive
-                    ? 'transition-colors group-hover:text-primary dark:group-hover:text-blue-300'
+                    ? 'transition-colors group-hover:text-primary'
                     : '',
                 ]"
               >
@@ -165,7 +165,7 @@ function handleSelect(item: ProfileAchievementItem) {
             <UIcon
               v-if="interactive"
               name="i-lucide-arrow-right"
-              class="mt-0.5 size-4 shrink-0 text-muted/60 transition-colors group-hover:text-primary sm:size-5 dark:group-hover:text-blue-300"
+              class="mt-0.5 size-4 shrink-0 text-muted/60 transition-colors group-hover:text-primary sm:size-5"
             />
           </component>
         </div>
