@@ -1398,7 +1398,7 @@ async function saveRecordDraft() {
       <template #body>
         <UForm class="space-y-4" @submit.prevent="saveProfile">
           <UFormField
-            label="姓名"
+            label="真实姓名"
             name="name"
             :description="nameLocked ? '由学校统一身份认证提供，不能修改' : undefined"
           >
