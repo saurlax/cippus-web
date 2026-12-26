@@ -512,29 +512,98 @@ export async function recalculateApplicationById(applicationId: number) {
   };
 }
 
-export async function removeAchievementFromApplications(
-  achievementType: AchievementTypeValue,
-  achievementId: number,
+async function removeAchievementItemsFromApplications(
+  items: {
+    achievementType: AchievementTypeValue;
+    achievementId: number;
+  }[],
 ) {
-  const deletedItems = await db
-    .delete(schema.applicationItems)
-    .where(
-      and(
-        eq(schema.applicationItems.achievementType, achievementType),
-        eq(schema.applicationItems.achievementId, achievementId),
-      ),
-    )
-    .returning({ applicationId: schema.applicationItems.applicationId });
+  const applicationIds = new Set<number>();
 
-  const applicationIds = Array.from(
-    new Set(deletedItems.map((item) => item.applicationId)),
-  );
+  for (const item of items) {
+    const deletedItems = await db
+      .delete(schema.applicationItems)
+      .where(
+        and(
+          eq(schema.applicationItems.achievementType, item.achievementType),
+          eq(schema.applicationItems.achievementId, item.achievementId),
+        ),
+      )
+      .returning({ applicationId: schema.applicationItems.applicationId });
+
+    for (const deleted of deletedItems) {
+      applicationIds.add(deleted.applicationId);
+    }
+  }
 
   for (const applicationId of applicationIds) {
     await recalculateApplicationById(applicationId);
   }
 
-  return applicationIds;
+  return Array.from(applicationIds);
+}
+
+export async function removeAchievementFromApplications(
+  achievementType: AchievementTypeValue,
+  achievementId: number,
+) {
+  return await removeAchievementItemsFromApplications([
+    { achievementType, achievementId },
+  ]);
+}
+
+export async function removeUserAchievementsFromApplications(userId: number) {
+  const [awards, papers, patents, innovations] = await Promise.all([
+    db
+      .select({ id: schema.awards.id })
+      .from(schema.awards)
+      .where(eq(schema.awards.userId, userId)),
+    db
+      .select({ id: schema.papers.id })
+      .from(schema.papers)
+      .where(eq(schema.papers.userId, userId)),
+    db
+      .select({ id: schema.patents.id })
+      .from(schema.patents)
+      .where(eq(schema.patents.userId, userId)),
+    db
+      .select({ id: schema.innovations.id })
+      .from(schema.innovations)
+      .where(eq(schema.innovations.userId, userId)),
+  ]);
+
+  return await removeAchievementItemsFromApplications([
+    ...awards.map((item) => ({
+      achievementType: "award" as const,
+      achievementId: item.id,
+    })),
+    ...papers.map((item) => ({
+      achievementType: "paper" as const,
+      achievementId: item.id,
+    })),
+    ...patents.map((item) => ({
+      achievementType: "patent" as const,
+      achievementId: item.id,
+    })),
+    ...innovations.map((item) => ({
+      achievementType: "innovation" as const,
+      achievementId: item.id,
+    })),
+  ]);
+}
+
+export async function removeContestAwardsFromApplications(contestId: number) {
+  const awards = await db
+    .select({ id: schema.awards.id })
+    .from(schema.awards)
+    .where(eq(schema.awards.contestId, contestId));
+
+  return await removeAchievementItemsFromApplications(
+    awards.map((item) => ({
+      achievementType: "award" as const,
+      achievementId: item.id,
+    })),
+  );
 }
 
 function applicationAchievementKey(type: string, id: number) {

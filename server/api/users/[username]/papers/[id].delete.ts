@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { removeAchievementFromApplications } from "~~/server/utils/application-scoring";
 
 export default defineEventHandler(async (event) => {
   const username = getRouterParam(event, "username")!;
@@ -25,6 +26,8 @@ export default defineEventHandler(async (event) => {
   if (current.status !== "draft") {
     throw createError({ statusCode: 400, statusMessage: "只能删除草稿状态的成就" });
   }
+
+  await removeAchievementFromApplications("paper", id);
 
   const [deleted] = await db
     .delete(schema.papers)

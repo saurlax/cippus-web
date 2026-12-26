@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
+import { removeUserAchievementsFromApplications } from "~~/server/utils/application-scoring";
 
 export default defineEventHandler(async (event) => {
   const id = Number(getRouterParam(event, "id"));
@@ -23,6 +24,8 @@ export default defineEventHandler(async (event) => {
   if (!user) {
     throw createError({ statusCode: 404, statusMessage: "User not found" });
   }
+
+  await removeUserAchievementsFromApplications(user.id);
 
   await db.delete(schema.users).where(eq(schema.users.id, id));
 
