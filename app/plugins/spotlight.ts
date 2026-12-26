@@ -3,15 +3,13 @@ import type { ObjectDirective } from "vue";
 const CARD_SELECTOR = '[data-slot="root"]';
 const ACTIVE_ATTRIBUTE = "data-spotlight-active";
 const SPOTLIGHT_COLORS = ["#c084fc", "#7dd3fc", "#86efac"] as const;
-const DARK_SPOTLIGHT_COLORS = ["#ffffff", "#d4d4d4", "#a3a3a3"] as const;
 let spotlightColorIndex = 0;
 
 const cleanups = new WeakMap<HTMLElement, () => void>();
 
-function takeNextSpotlightColor(isDark: boolean) {
-  const palette = isDark ? DARK_SPOTLIGHT_COLORS : SPOTLIGHT_COLORS;
-  const color = palette[spotlightColorIndex] ?? palette[0];
-  spotlightColorIndex = (spotlightColorIndex + 1) % palette.length;
+function takeNextSpotlightColor() {
+  const color = SPOTLIGHT_COLORS[spotlightColorIndex] ?? SPOTLIGHT_COLORS[0];
+  spotlightColorIndex = (spotlightColorIndex + 1) % SPOTLIGHT_COLORS.length;
   return color;
 }
 
@@ -54,12 +52,7 @@ const spotlight: ObjectDirective<HTMLElement> = {
       if (card !== activeCard) {
         clearActive();
         activeCard = card;
-        card.style.setProperty(
-          "--spotlight-color",
-          takeNextSpotlightColor(
-            document.documentElement.classList.contains("dark"),
-          ),
-        );
+        card.style.setProperty("--spotlight-color", takeNextSpotlightColor());
       }
 
       const rect = card.getBoundingClientRect();

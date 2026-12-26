@@ -361,11 +361,11 @@ const genderIcon = computed(() => {
   const value = (user.value?.gender || "").toLowerCase();
 
   if (value === "male") {
-    return { name: "i-lucide-mars", class: "text-sky-500 dark:text-white" };
+    return { name: "i-lucide-mars", class: "text-sky-500 dark:text-sky-300" };
   }
 
   if (value === "female") {
-    return { name: "i-lucide-venus", class: "text-pink-500 dark:text-white" };
+    return { name: "i-lucide-venus", class: "text-pink-500 dark:text-pink-300" };
   }
 
   return { name: "i-lucide-venus-and-mars", class: "text-muted" };

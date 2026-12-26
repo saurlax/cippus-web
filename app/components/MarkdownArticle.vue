@@ -94,7 +94,7 @@ function getLayoutClass(links: MarkdownTocLink[] | undefined) {
               :class="link.depth >= 3 ? 'pl-5 text-[13px]' : ''"
             >
               <span
-                class="mt-[7px] size-1 shrink-0 rounded-full bg-primary/35 transition-colors group-hover:bg-primary dark:bg-white/35 dark:group-hover:bg-white"
+              class="mt-[7px] size-1 shrink-0 rounded-full bg-primary/35 transition-colors group-hover:bg-primary"
               />
               <span class="min-w-0 break-words">{{ link.text }}</span>
             </a>

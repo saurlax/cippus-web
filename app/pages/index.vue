@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
         <div class="mb-5 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <span
-              class="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white"
+              class="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-sky-400/10 dark:text-sky-300"
             >
               <UIcon name="i-lucide-calendar-clock" class="size-[18px]" />
             </span>
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
         <div class="mb-5 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <span
-              class="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white"
+              class="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-amber-300/10 dark:text-amber-200"
             >
               <UIcon name="i-lucide-megaphone" class="size-[18px]" />
             </span>
