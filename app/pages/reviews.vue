@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ValidatedMemberTags from "~/components/ValidatedMemberTags.vue";
+
 const { user: sessionUser } = useUserSession();
 const toast = useToast();
 const { t } = useI18n();
@@ -283,6 +285,15 @@ function reviewTimeline(item: any) {
     (notification) => notification.reviewStatus === "rejected" && notification.reason,
   );
 }
+
+const rejectionReasonText = computed(() => {
+  const record = selectedRecord.value;
+  if (!record || record.status !== "rejected") {
+    return "";
+  }
+
+  return reviewTimeline(record)[0]?.reason?.trim() || "未记录拒绝理由";
+});
 
 function resetForm() {
   selectedRecord.value = undefined;
@@ -779,6 +790,14 @@ function pathForRecordKind(kind: AchievementKind) {
       >
         <template #body>
           <UForm class="space-y-4" @submit.prevent="onFormSubmit">
+            <UAlert
+              v-if="viewOnly && rejectionReasonText"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              title="拒绝理由"
+              :description="rejectionReasonText"
+            />
             <UFormField v-if="!selectedRecord" label="成果类型" name="achievementType" required>
               <USelect
                 v-model="formKind"
@@ -836,6 +855,9 @@ function pathForRecordKind(kind: AchievementKind) {
                     class="w-full"
                     :disabled="viewOnly"
                   />
+                  <p class="mt-1 text-xs text-info">
+                    伴随大创的成就在申报时不能再单独加分
+                  </p>
                 </UFormField>
               </template>
               <UFormField label="获奖时间" name="date" required>
@@ -850,7 +872,7 @@ function pathForRecordKind(kind: AchievementKind) {
                 />
               </UFormField>
               <UFormField label="成员排序（输入学号后点击回车保存）" name="members">
-                <UInputTags v-model="memberTags" class="w-full" :disabled="viewOnly" />
+                <ValidatedMemberTags v-model="memberTags" class="w-full" :disabled="viewOnly" />
               </UFormField>
             </fieldset>
             <UFormField label="佐证材料" name="evidences">

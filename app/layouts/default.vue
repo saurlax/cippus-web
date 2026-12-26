@@ -17,6 +17,7 @@ const navItems = computed(() => {
     links.push({ label: "奖项审核", to: "/reviews" });
     links.push({ label: "积分申报", to: "/activities" });
   }
+  links.push({ label: "Q&A", to: "/qa" });
   if (user.value?.admin) {
     links.push({
       label: "管理后台",
@@ -75,14 +76,33 @@ watch(
     }
   },
 );
+
+const headerUi = {
+  title:
+    "rounded-xl transition duration-200 ease-out hover:opacity-80 active:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none",
+  toggle:
+    "rounded-full transition duration-200 ease-out hover:bg-[#c084fc]/15 hover:text-primary active:bg-[#c084fc]/20 active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:bg-white/10 dark:active:bg-white/15 motion-reduce:transition-none",
+};
+
+const navUi = {
+  link: [
+    "rounded-full px-3 py-1.5 before:inset-0 before:rounded-full",
+    "transition duration-200 ease-out before:transition-colors",
+    "hover:text-primary",
+    "data-[active]:text-primary",
+    "active:opacity-70",
+    "motion-reduce:transition-none",
+  ].join(" "),
+  linkLabel: "transition-colors duration-200",
+};
 </script>
 
 <template>
-  <UHeader>
+  <UHeader :ui="headerUi">
     <template #title>
       <Logo />
     </template>
-    <UNavigationMenu :items="navItems" />
+    <UNavigationMenu :items="navItems" :ui="navUi" />
     <template #right>
       <div v-if="loggedIn" class="relative">
         <UButton
@@ -91,6 +111,7 @@ watch(
           variant="ghost"
           icon="i-lucide-bell"
           aria-label="站内信"
+          class="inline-flex size-10 items-center justify-center rounded-full p-0 transition duration-200 ease-out hover:bg-transparent hover:text-primary active:bg-transparent active:opacity-70 focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
         />
         <span
           v-if="unreadCount > 0"
@@ -100,7 +121,9 @@ watch(
         </span>
       </div>
       <UDropdownMenu :items="userItems">
-        <div>
+        <div
+          class="-m-1 inline-flex cursor-pointer rounded-full p-1 transition duration-200 ease-out hover:opacity-85 active:opacity-65 motion-reduce:transition-none"
+        >
           <UAvatar
             v-if="loggedIn && (avatarUrl || user?.name)"
             class="cursor-pointer"
@@ -113,7 +136,7 @@ watch(
       </UDropdownMenu>
     </template>
     <template #body>
-      <UNavigationMenu :items="navItems" orientation="vertical" />
+      <UNavigationMenu :items="navItems" orientation="vertical" :ui="navUi" />
     </template>
   </UHeader>
   <UMain>

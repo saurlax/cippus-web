@@ -43,16 +43,39 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: "你已经创建过该活动申请" });
   }
 
-  const [application] = await db
-    .insert(schema.applications)
-    .values({
-      activityId,
-      userId: user.id,
-      status: "draft",
-      totalScore: 0,
-      effectiveTotalScore: 0,
-    })
-    .returning();
+  let application: typeof schema.applications.$inferSelect | undefined;
+  try {
+    [application] = await db
+      .insert(schema.applications)
+      .values({
+        activityId,
+        userId: user.id,
+        status: "draft",
+        totalScore: 0,
+        effectiveTotalScore: 0,
+      })
+      .returning();
+  } catch (error) {
+    // 并发创建时由数据库唯一约束兜底；若已有记录则返回与普通重复创建一致的提示。
+    const racedApplication = await db.query.applications.findFirst({
+      where: and(
+        eq(schema.applications.activityId, activityId),
+        eq(schema.applications.userId, user.id),
+      ),
+      columns: { id: true },
+    });
+    if (racedApplication) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: "你已经创建过该活动申请",
+      });
+    }
+    throw error;
+  }
+
+  if (!application) {
+    throw createError({ statusCode: 500, statusMessage: "申请创建失败" });
+  }
 
   return application;
 });

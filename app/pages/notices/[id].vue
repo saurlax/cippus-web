@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MarkdownArticle from "~/components/MarkdownArticle.vue";
+
 const route = useRoute();
 const { data: notice } = await useFetch(`/api/notices/${route.params.id}`);
 if (!notice.value) {
@@ -20,7 +22,7 @@ const links = [
 
     <UPage>
       <UPageBody>
-        <MDC :value="notice.content" />
+        <MarkdownArticle :content="notice.content" :show-toc="false" />
       </UPageBody>
     </UPage>
   </UContainer>

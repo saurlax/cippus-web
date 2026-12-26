@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
 import type { InnovationAchievementType } from "#shared/types/db";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 import { assertInnovationSourceAvailable } from "~~/server/utils/innovation-sources";
 
 const updateSchema = z.object({
@@ -34,6 +35,9 @@ export default defineEventHandler(async (event) => {
     columns: { id: true },
   });
   const body = updateSchema.parse(await readBody(event));
+  if (body.members) {
+    await assertRegisteredMembers(body.members);
+  }
   const current = await db.query.innovations.findFirst({
     where: and(eq(schema.innovations.id, id), eq(schema.innovations.userId, user!.id)),
     columns: {

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
 import type { InnovationAchievementType } from "#shared/types/db";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 import { removeAchievementFromApplications } from "~~/server/utils/application-scoring";
 import { assertInnovationSourceAvailable } from "~~/server/utils/innovation-sources";
 import { createAchievementReviewNotification } from "~~/server/utils/notifications";
@@ -21,6 +22,9 @@ const updateSchema = z.object({
 export default defineEventHandler(async (event) => {
   const id = Number(getRouterParam(event, "id"));
   const body = updateSchema.parse(await readBody(event));
+  if (body.members) {
+    await assertRegisteredMembers(body.members);
+  }
   const current = await db.query.innovations.findFirst({
     where: eq(schema.innovations.id, id),
     with: {
@@ -67,7 +71,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "大创记录不存在" });
   }
 
-  if (body.status === "rejected" && current.status === "approved") {
+  // 申报只接受已通过成果；从已通过退回任何其他状态时都要同步撤回申报条目。
+  if (current.status === "approved" && body.status && body.status !== "approved") {
     await removeAchievementFromApplications("innovation", id);
   }
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ValidatedMemberTags from "~/components/ValidatedMemberTags.vue";
+
 const UButton = resolveComponent("UButton");
 
 const { t } = useI18n();
@@ -67,16 +69,6 @@ function statusColor(status: unknown) {
   }
 }
 
-function getMemberNames(members: unknown) {
-  if (!Array.isArray(members)) {
-    return [];
-  }
-
-  return members
-    .map((item) => String(item || "").trim())
-    .filter((item) => item.length > 0);
-}
-
 function normalizeMembersList(value: string[] | undefined) {
   return Array.from(
     new Set(
@@ -106,7 +98,6 @@ const columns = [
   { accessorKey: "contest.title", header: "比赛" },
   { accessorKey: "level", header: "级别" },
   { accessorKey: "type", header: "类型" },
-  { accessorKey: "members", header: "成员排序" },
   { accessorKey: "date", header: "获奖时间" },
   { accessorKey: "status", header: "状态" },
   { accessorKey: "updatedAt", header: "更新时间" },
@@ -224,28 +215,6 @@ async function reviewCertificate(status: "approved" | "rejected") {
         <template #type-cell="{ row }">
           {{ t(`awards.type.${row.original.type}`) }}
         </template>
-        <template #members-cell="{ row }">
-          <span v-if="!getMemberNames(row.original.members).length">-</span>
-          <template
-            v-for="(member, index) in getMemberNames(row.original.members)"
-            v-else
-            :key="`${member}-${index}`"
-          >
-            <ULink
-              :to="`/users/${encodeURIComponent(member)}`"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary hover:underline"
-              :title="`查看 ${member} 的主页`"
-            >
-              {{ member }}
-            </ULink>
-            <span
-              v-if="index < getMemberNames(row.original.members).length - 1"
-              class="text-muted"
-            >, </span>
-          </template>
-        </template>
         <template #date-cell="{ row }">
           {{ formatDateTimeText(row.original.date) }}
         </template>
@@ -333,10 +302,10 @@ async function reviewCertificate(status: "approved" | "rejected") {
           <template #label="{ label }">
             {{ label }}<span class="ml-1 text-error">请点击检查是否有重复申请的情况</span>
           </template>
-          <UInputTags v-model="membersTags" class="w-full">
+          <ValidatedMemberTags v-model="membersTags" class="w-full">
             <template #item-text="{ item }">
               <ULink
-                :to="`/users/${encodeURIComponent(String(item))}`"
+                :to="`/users/${encodeURIComponent(String(item))}?from=admin`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-primary hover:underline"
@@ -345,7 +314,7 @@ async function reviewCertificate(status: "approved" | "rejected") {
                 {{ item }}
               </ULink>
             </template>
-          </UInputTags>
+          </ValidatedMemberTags>
         </UFormField>
         <UFormField label="状态" name="status" required>
           <USelect

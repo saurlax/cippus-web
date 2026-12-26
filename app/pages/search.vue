@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { markdownToPlainText } from "~/utils/markdown-text";
+
 const route = useRoute();
 const router = useRouter();
 
@@ -50,6 +52,10 @@ function resultTitle(item: any) {
 function resultDescription(item: any) {
   if (activeType.value === "users") {
     return [item.college, item.bio].filter(Boolean).join(" / ") || "暂无简介";
+  }
+
+  if (activeType.value === "notices") {
+    return markdownToPlainText(String(item.content || "")).slice(0, 140);
   }
 
   return String(item.description || item.content || "").slice(0, 140);

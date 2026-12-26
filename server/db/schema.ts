@@ -198,6 +198,24 @@ export const notices = pgTable("notices", {
     .$onUpdate(() => new Date()),
 });
 
+export const qaContents = pgTable("qa_contents", {
+  id: integer("id").primaryKey(),
+  content: text("content").notNull().default(""),
+  updatedAt: timestamp("updated_at", { mode: "date" })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const adminManual = pgTable("admin_manual", {
+  id: integer("id").primaryKey(),
+  content: text("content").notNull().default(""),
+  updatedAt: timestamp("updated_at", { mode: "date" })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
 export const userNotifications = pgTable(
   "user_notifications",
   {
@@ -386,7 +404,12 @@ export const applications = pgTable("applications", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-});
+}, (table) => ({
+  userActivityUnique: uniqueIndex("applications_user_activity_unique").on(
+    table.userId,
+    table.activityId,
+  ),
+}));
 
 export const applicationItems = pgTable(
   "application_items",

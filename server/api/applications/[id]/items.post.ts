@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
 import {
+  getAppliedAchievementConflict,
   listEligibleAchievements,
   recalculateApplicationById,
 } from "~~/server/utils/application-scoring";
@@ -62,6 +63,15 @@ export default defineEventHandler(async (event) => {
   );
   if (existing) {
     throw createError({ statusCode: 409, statusMessage: "该条目已添加" });
+  }
+
+  const conflictMessage = await getAppliedAchievementConflict({
+    username: application.user.username,
+    achievementType: body.achievementType,
+    achievementId: body.achievementId,
+  });
+  if (conflictMessage) {
+    throw createError({ statusCode: 409, statusMessage: conflictMessage });
   }
 
   const eligible = await listEligibleAchievements(

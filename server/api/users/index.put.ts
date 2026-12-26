@@ -13,7 +13,6 @@ const updateProfileSchema = z.object({
   gender: z.enum(["male", "female"]).nullable().optional(),
   college: z.string().optional(),
   avatar: z.string().optional().nullable(),
-  password: z.string().optional(),
   displayAchievements: displayAchievementsSchema,
 });
 
@@ -96,7 +95,6 @@ export default defineEventHandler(async (event) => {
   const username = user.username;
 
   const body = updateProfileSchema.parse(await readBody(event));
-  const nextPassword = typeof body.password === "string" ? body.password.trim() : "";
   const currentUser = await db.query.users.findFirst({
     where: eq(schema.users.username, username),
     columns: { name: true, authProvider: true },
@@ -131,7 +129,6 @@ export default defineEventHandler(async (event) => {
     ...("gender" in body ? { gender: body.gender } : {}),
     ...("college" in body ? { college: toNullableText(body.college) } : {}),
     ...("avatar" in body ? { avatar: normalizeAvatarPath(body.avatar, username) } : {}),
-    ...(nextPassword ? { password: await hashPassword(nextPassword) } : {}),
     ...(displayAchievements ? { displayAchievements } : {}),
   };
 

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import ValidatedMemberTags from "~/components/ValidatedMemberTags.vue";
+
+import ProfileAchievementSection from "~/components/ProfileAchievementSection.vue";
+
 const route = useRoute();
 const { user: sessionUser, fetch: refreshSession } = useUserSession();
 const toast = useToast();
@@ -6,6 +10,12 @@ const { t } = useI18n();
 
 const username = computed(() => String(route.params.username || ""));
 const isSelf = computed(() => sessionUser.value?.username === username.value);
+const isAdminReviewView = computed(
+  () => Boolean(sessionUser.value?.admin) && route.query.from === "admin",
+);
+const canViewAchievementDetails = computed(
+  () => isSelf.value || isAdminReviewView.value,
+);
 const canEditRecords = computed(
   () =>
     !!sessionUser.value &&
@@ -42,8 +52,10 @@ if (!user.value) {
 }
 
 const openEdit = ref(false);
+const openPassword = ref(false);
 const openDisplay = ref(false);
 const saving = ref(false);
+const savingPassword = ref(false);
 const savingDisplay = ref(false);
 const form = reactive({
   name: "",
@@ -51,7 +63,10 @@ const form = reactive({
   email: "",
   gender: "",
   college: "",
-  password: "",
+});
+const passwordForm = reactive({
+  newPassword: "",
+  confirmPassword: "",
 });
 const displayForm = reactive({
   award: [] as number[],
@@ -137,7 +152,7 @@ const approvedAwards = computed(() => awardsList.value.filter((item) => item.sta
 const approvedPapers = computed(() => papersList.value.filter((item) => item.status === "approved"));
 const approvedPatents = computed(() => patentsList.value.filter((item) => item.status === "approved"));
 const approvedInnovations = computed(() => innovationsList.value.filter((item) => item.status === "approved"));
-// 个人主页严格跟随“展示设置”：只展示已勾选且已通过审核的成果，本人视图与访客一致
+// 仅后台审核入口（?from=admin）的管理员可看到全部已通过成果，其他视图严格跟随“展示设置”
 const displayAchievementIds = computed(() => {
   const display = user.value?.displayAchievements || {};
 
@@ -151,26 +166,29 @@ const displayAchievementIds = computed(() => {
 const visibleAwardsList = computed(() =>
   awardsList.value.filter(
     (item) =>
-      item.status === "approved" && displayAchievementIds.value.award.has(item.id),
+      item.status === "approved" &&
+      (isAdminReviewView.value || displayAchievementIds.value.award.has(item.id)),
   ),
 );
 const visiblePapersList = computed(() =>
   papersList.value.filter(
     (item) =>
-      item.status === "approved" && displayAchievementIds.value.paper.has(item.id),
+      item.status === "approved" &&
+      (isAdminReviewView.value || displayAchievementIds.value.paper.has(item.id)),
   ),
 );
 const visiblePatentsList = computed(() =>
   patentsList.value.filter(
     (item) =>
-      item.status === "approved" && displayAchievementIds.value.patent.has(item.id),
+      item.status === "approved" &&
+      (isAdminReviewView.value || displayAchievementIds.value.patent.has(item.id)),
   ),
 );
 const visibleInnovationsList = computed(() =>
   innovationsList.value.filter(
     (item) =>
       item.status === "approved" &&
-      displayAchievementIds.value.innovation.has(item.id),
+      (isAdminReviewView.value || displayAchievementIds.value.innovation.has(item.id)),
   ),
 );
 
@@ -181,6 +199,10 @@ const detailKind = ref<AchievementDetailKind>("award");
 const detailRecord = ref<any>();
 
 function openAchievementDetail(kind: AchievementDetailKind, record: any) {
+  if (!canViewAchievementDetails.value) {
+    return;
+  }
+
   detailKind.value = kind;
   detailRecord.value = record;
   detailOpen.value = true;
@@ -339,11 +361,11 @@ const genderIcon = computed(() => {
   const value = (user.value?.gender || "").toLowerCase();
 
   if (value === "male") {
-    return { name: "i-lucide-mars", class: "text-sky-500" };
+    return { name: "i-lucide-mars", class: "text-sky-500 dark:text-sky-300" };
   }
 
   if (value === "female") {
-    return { name: "i-lucide-venus", class: "text-pink-500" };
+    return { name: "i-lucide-venus", class: "text-pink-500 dark:text-pink-300" };
   }
 
   return { name: "i-lucide-venus-and-mars", class: "text-muted" };
@@ -365,20 +387,112 @@ function normalizeDateText(value: unknown) {
   return "";
 }
 
-function statusColor(status: string) {
-  switch (status) {
-    case "pending":
-      return "warning";
-    case "draft":
-      return "neutral";
-    case "approved":
-      return "success";
-    case "rejected":
-      return "error";
-    default:
-      return "neutral";
-  }
+function getEvidenceCount(record: any) {
+  return typeof record?.evidenceCount === "number"
+    ? record.evidenceCount
+    : (record?.evidences || []).length;
 }
+
+function getMemberCount(record: any) {
+  return typeof record?.memberCount === "number"
+    ? record.memberCount
+    : (record?.members || []).length;
+}
+
+type ProfileAchievementBreakdown = {
+  label: string;
+  count: number;
+};
+
+function countProfileBreakdown(
+  values: Array<string | null | undefined>,
+  order: readonly string[],
+  labelFor: (value: string) => string,
+): ProfileAchievementBreakdown[] {
+  const counts = new Map<string, number>();
+  for (const value of values) {
+    if (value) {
+      counts.set(value, (counts.get(value) || 0) + 1);
+    }
+  }
+
+  const orderedValues = [
+    ...order.filter((value) => counts.has(value)),
+    ...Array.from(counts.keys()).filter((value) => !order.includes(value)),
+  ];
+  return orderedValues.map((value) => ({
+    label: labelFor(value),
+    count: counts.get(value)!,
+  }));
+}
+
+const profileAwardItems = computed(() =>
+  visibleAwardsList.value.map((award) => ({
+    id: award.id,
+    title: award.contest?.title || "未知比赛",
+    date: normalizeDateText(award.date),
+    raw: award,
+  })),
+);
+
+const profilePaperItems = computed(() =>
+  visiblePapersList.value.map((paper) => ({
+    id: paper.id,
+    title: paper.name,
+    date: normalizeDateText(paper.date),
+    raw: paper,
+  })),
+);
+
+const profilePatentItems = computed(() =>
+  visiblePatentsList.value.map((patent) => ({
+    id: patent.id,
+    title: patent.name,
+    date: normalizeDateText(patent.date),
+    raw: patent,
+  })),
+);
+
+const profileInnovationItems = computed(() =>
+  visibleInnovationsList.value.map((innovation) => ({
+    id: innovation.id,
+    title: innovation.name,
+    date: normalizeDateText(innovation.date),
+    raw: innovation,
+  })),
+);
+
+const profileAwardBreakdown = computed(() =>
+  countProfileBreakdown(
+    visibleAwardsList.value.map((award) => award.level),
+    awardLevelValues,
+    (value) => t(`awards.level.${value}`),
+  ),
+);
+
+const profilePaperBreakdown = computed(() =>
+  countProfileBreakdown(
+    visiblePapersList.value.map((paper) => paper.type),
+    paperTypeValues,
+    (value) => t(`papers.type.${value}`),
+  ),
+);
+
+const profilePatentBreakdown = computed(() =>
+  countProfileBreakdown(
+    visiblePatentsList.value.map((patent) => patent.type),
+    patentTypeValues,
+    (value) => t(`patents.type.${value}`),
+  ),
+);
+
+const profileInnovationBreakdown = computed(() =>
+  countProfileBreakdown(
+    visibleInnovationsList.value.map((innovation) => innovation.type),
+    innovationTypeValues,
+    (value) => t(`innovations.type.${value}`),
+  ),
+);
 
 async function uploadEvidences(files: File[]) {
   if (!files.length) {
@@ -502,8 +616,58 @@ function startEdit() {
   form.email = user.value.email || "";
   form.gender = user.value.gender || "male";
   form.college = user.value.college || "";
-  form.password = "";
   openEdit.value = true;
+}
+
+function startPasswordChange() {
+  if (!isSelf.value) {
+    return;
+  }
+
+  passwordForm.newPassword = "";
+  passwordForm.confirmPassword = "";
+  openPassword.value = true;
+}
+
+async function savePassword() {
+  if (savingPassword.value) {
+    return;
+  }
+
+  const newPassword = passwordForm.newPassword.trim();
+  if (!newPassword) {
+    toast.add({ title: "请输入新密码", color: "warning" });
+    return;
+  }
+  if (newPassword !== passwordForm.confirmPassword.trim()) {
+    toast.add({ title: "两次输入的密码不一致", color: "warning" });
+    return;
+  }
+
+  try {
+    savingPassword.value = true;
+    await $fetch("/api/user/password", {
+      method: "PUT",
+      body: { newPassword },
+    });
+    openPassword.value = false;
+    passwordForm.newPassword = "";
+    passwordForm.confirmPassword = "";
+    toast.add({
+      title: "密码已修改",
+      color: "success",
+      icon: "i-lucide-check",
+    });
+  } catch (e: any) {
+    toast.add({
+      title: "修改密码失败",
+      description: e?.data?.message || e?.message,
+      color: "error",
+      icon: "i-lucide-circle-alert",
+    });
+  } finally {
+    savingPassword.value = false;
+  }
 }
 
 function syncDisplayForm() {
@@ -617,7 +781,6 @@ async function saveProfile() {
         email: form.email,
         gender: form.gender,
         college: form.college,
-        password: form.password,
       },
     });
 
@@ -1117,244 +1280,117 @@ async function saveRecordDraft() {
           <MDC v-else :value="user.bio || '尚无简介'" />
         </UPageCard>
 
-        <UPageCard title="奖项">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="award in visibleAwardsList"
-              :key="award.id"
-              :title="award.contest?.title || '未知比赛'"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('award', award)"
-            >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    获奖时间：{{ normalizeDateText(award.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge v-if="award.level">{{
-                      t(`awards.level.${award.level}`)
-                    }}</UBadge>
-                    <UBadge v-if="award.type">{{
-                      t(`awards.type.${award.type}`)
-                    }}</UBadge>
-                    <UBadge
-                      v-if="(award.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (award.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (((award as any).members as string[] | undefined) || [])
-                          .length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      v-if="isInnovationSource('award', award.id)"
-                      color="info"
-                      variant="outline"
-                    >
-                      大创成果
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(award.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${award.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
-              </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visibleAwardsList.length"
-            variant="naked"
-            title="暂无奖项"
-          />
-        </UPageCard>
+        <section class="space-y-4">
+          <h2
+            class="text-2xl font-medium tracking-tight text-highlighted sm:text-3xl"
+          >
+            荣誉面板
+          </h2>
 
-        <UPageCard title="论文">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="paper in visiblePapersList"
-              :key="paper.id"
-              :title="paper.name"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('paper', paper)"
+          <div class="grid gap-4 sm:gap-5 lg:grid-cols-2">
+            <ProfileAchievementSection
+              title="奖项"
+              icon="i-lucide-trophy"
+              :items="profileAwardItems"
+              breakdown-label="获奖级别"
+              :breakdown="profileAwardBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无奖项"
+              @select="openAchievementDetail('award', $event.raw)"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    时间：{{ normalizeDateText(paper.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge>{{ t(`papers.type.${paper.type}`) }}</UBadge>
-                    <UBadge
-                      v-if="(paper.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (paper.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (((paper as any).members as string[] | undefined) || [])
-                          .length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      v-if="isInnovationSource('paper', paper.id)"
-                      color="info"
-                      variant="outline"
-                    >
-                      大创成果
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(paper.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${paper.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
+              <template #meta="{ item }">
+                <span v-if="item.level">
+                  {{ t(`awards.level.${item.level}`) }}
+                </span>
+                <span v-if="item.type">
+                  {{ t(`awards.type.${item.type}`) }}
+                </span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+                <span
+                  v-if="isInnovationSource('award', item.id)"
+                  class="font-medium text-primary"
+                >
+                  大创成果
+                </span>
               </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visiblePapersList.length"
-            variant="naked"
-            title="暂无论文"
-          />
-        </UPageCard>
+            </ProfileAchievementSection>
 
-        <UPageCard title="专利">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="patent in visiblePatentsList"
-              :key="patent.id"
-              :title="patent.name"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('patent', patent)"
+            <ProfileAchievementSection
+              title="论文"
+              icon="i-lucide-file-text"
+              :items="profilePaperItems"
+              breakdown-label="论文类型"
+              :breakdown="profilePaperBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无论文"
+              @select="openAchievementDetail('paper', $event.raw)"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    时间：{{ normalizeDateText(patent.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge>{{ t(`patents.type.${patent.type}`) }}</UBadge>
-                    <UBadge
-                      v-if="(patent.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (patent.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (
-                          ((patent as any).members as string[] | undefined) ||
-                          []
-                        ).length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      v-if="isInnovationSource('patent', patent.id)"
-                      color="info"
-                      variant="outline"
-                    >
-                      大创成果
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(patent.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${patent.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
+              <template #meta="{ item }">
+                <span>{{ t(`papers.type.${item.type}`) }}</span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+                <span
+                  v-if="isInnovationSource('paper', item.id)"
+                  class="font-medium text-primary"
+                >
+                  大创成果
+                </span>
               </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visiblePatentsList.length"
-            variant="naked"
-            title="暂无专利"
-          />
-        </UPageCard>
+            </ProfileAchievementSection>
 
-        <UPageCard title="大创">
-          <UPageGrid v-spotlight cols="1 sm:2 md:3" gap="4" class="mt-4">
-            <UPageCard
-              v-for="innovation in visibleInnovationsList"
-              :key="innovation.id"
-              :title="innovation.name"
-              as="button"
-              class="w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-primary"
-              @click="openAchievementDetail('innovation', innovation)"
+            <ProfileAchievementSection
+              title="专利"
+              icon="i-lucide-lightbulb"
+              :items="profilePatentItems"
+              breakdown-label="专利类型"
+              :breakdown="profilePatentBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无专利"
+              @select="openAchievementDetail('patent', $event.raw)"
             >
-              <template #description>
-                <div class="space-y-2">
-                  <p class="text-sm text-muted">
-                    时间：{{ normalizeDateText(innovation.date) }}
-                  </p>
-                  <div class="flex flex-wrap gap-1">
-                    <UBadge>{{
-                      t(`innovations.type.${innovation.type}`)
-                    }}</UBadge>
-                    <UBadge
-                      v-if="
-                        (innovation as any).sourceType &&
-                        (innovation as any).sourceId
-                      "
-                      color="neutral"
-                      variant="outline"
-                    >
-                      {{ getInnovationSourceText((innovation as any).sourceType, (innovation as any).sourceId) }}
-                    </UBadge>
-                    <UBadge
-                      v-if="(innovation.evidences || []).length"
-                      color="neutral"
-                      variant="outline"
-                    >
-                      附件 {{ (innovation.evidences || []).length }}
-                    </UBadge>
-                    <UBadge color="neutral" variant="outline">
-                      成员
-                      {{
-                        (
-                          ((innovation as any).members as
-                            | string[]
-                            | undefined) || []
-                        ).length
-                      }}
-                    </UBadge>
-                    <UBadge
-                      :color="statusColor(innovation.status)"
-                      variant="outline"
-                    >
-                      {{ t(`status.${innovation.status}`) }}
-                    </UBadge>
-                  </div>
-                </div>
+              <template #meta="{ item }">
+                <span>{{ t(`patents.type.${item.type}`) }}</span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+                <span
+                  v-if="isInnovationSource('patent', item.id)"
+                  class="font-medium text-primary"
+                >
+                  大创成果
+                </span>
               </template>
-            </UPageCard>
-          </UPageGrid>
-          <UEmpty
-            v-if="!visibleInnovationsList.length"
-            variant="naked"
-            title="暂无大创"
-          />
-        </UPageCard>
+            </ProfileAchievementSection>
+
+            <ProfileAchievementSection
+              title="大创"
+              icon="i-lucide-rocket"
+              :items="profileInnovationItems"
+              breakdown-label="大创等级"
+              :breakdown="profileInnovationBreakdown"
+              :interactive="canViewAchievementDetails"
+              empty-title="暂无大创"
+              @select="openAchievementDetail('innovation', $event.raw)"
+            >
+              <template #meta="{ item }">
+                <span>{{ t(`innovations.type.${item.type}`) }}</span>
+                <span v-if="item.sourceType && item.sourceId">
+                  {{ getInnovationSourceText(item.sourceType, item.sourceId) }}
+                </span>
+                <span v-if="getEvidenceCount(item)">
+                  附件 {{ getEvidenceCount(item) }}
+                </span>
+                <span>成员 {{ getMemberCount(item) }}</span>
+              </template>
+            </ProfileAchievementSection>
+          </div>
+        </section>
       </UPageBody>
     </UPage>
 
@@ -1362,7 +1398,7 @@ async function saveRecordDraft() {
       <template #body>
         <UForm class="space-y-4" @submit.prevent="saveProfile">
           <UFormField
-            label="姓名"
+            label="真实姓名"
             name="name"
             :description="nameLocked ? '由学校统一身份认证提供，不能修改' : undefined"
           >
@@ -1385,12 +1421,49 @@ async function saveRecordDraft() {
           <UFormField label="学院" name="college">
             <UInput v-model="form.college" class="w-full" />
           </UFormField>
-          <UFormField
-            label="新密码"
-            name="password"
-            description="留空表示保持当前密码"
-          >
-            <UInput v-model="form.password" class="w-full" type="password" />
+        </UForm>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full items-center justify-between gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-key-round"
+            label="修改密码"
+            @click="openEdit = false; startPasswordChange()"
+          />
+          <div class="flex items-center gap-2">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              label="取消"
+              @click="() => { openEdit = false }"
+            />
+            <UButton :loading="saving" label="保存" @click="saveProfile" />
+          </div>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="openPassword" title="修改密码">
+      <template #body>
+        <UForm class="space-y-4" @submit.prevent="savePassword">
+          <UFormField label="新密码" name="newPassword" required>
+            <UInput
+              v-model="passwordForm.newPassword"
+              class="w-full"
+              type="password"
+              autocomplete="new-password"
+            />
+          </UFormField>
+          <UFormField label="确认新密码" name="confirmPassword" required>
+            <UInput
+              v-model="passwordForm.confirmPassword"
+              class="w-full"
+              type="password"
+              autocomplete="new-password"
+            />
           </UFormField>
         </UForm>
       </template>
@@ -1401,9 +1474,13 @@ async function saveRecordDraft() {
             color="neutral"
             variant="ghost"
             label="取消"
-            @click="() => { openEdit = false }"
+            @click="() => { openPassword = false }"
           />
-          <UButton :loading="saving" label="保存" @click="saveProfile" />
+          <UButton
+            :loading="savingPassword"
+            label="确认修改"
+            @click="savePassword"
+          />
         </div>
       </template>
     </UModal>
@@ -1528,7 +1605,7 @@ async function saveRecordDraft() {
             name="members"
             description="按顺序输入成员用户名，顺序用于排名系数计算"
           >
-            <UInputTags v-model="awardMembersTags" class="w-full" />
+            <ValidatedMemberTags v-model="awardMembersTags" class="w-full" />
           </UFormField>
           <UFormField label="佐证材料" name="evidences">
             <EvidenceUpload
@@ -1609,7 +1686,7 @@ async function saveRecordDraft() {
             name="members"
             description="按顺序输入成员用户名，顺序用于排名系数计算"
           >
-            <UInputTags v-model="recordMembersTags" class="w-full" />
+            <ValidatedMemberTags v-model="recordMembersTags" class="w-full" />
           </UFormField>
           <UFormField label="佐证材料" name="evidences">
             <EvidenceUpload
@@ -1713,4 +1790,3 @@ async function saveRecordDraft() {
     </UModal>
   </UContainer>
 </template>
-

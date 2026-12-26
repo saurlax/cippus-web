@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@nuxthub/db";
 import { z } from "zod";
+import { assertRegisteredMembers } from "~~/server/utils/achievement-members";
 
 const updateSchema = z.object({
   name: z.string().trim().min(1).optional(),
@@ -30,6 +31,9 @@ export default defineEventHandler(async (event) => {
     columns: { id: true },
   });
   const body = updateSchema.parse(await readBody(event));
+  if (body.members) {
+    await assertRegisteredMembers(body.members);
+  }
   const current = await db.query.papers.findFirst({
     where: and(eq(schema.papers.id, id), eq(schema.papers.userId, user!.id)),
   });
